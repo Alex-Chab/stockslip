@@ -1179,8 +1179,10 @@ func (s *Server) apiUpdateProduct(w http.ResponseWriter, r *http.Request, id *mo
 			writeAPIError(w, http.StatusForbidden, err.Error())
 			return
 		}
-		whID = resolvedWH
+		// Warehouse stock changes only when a quantity is sent. Passing the
+		// warehouse alone must not write the product's total into it.
 		if req.StockQty != nil {
+			whID = resolvedWH
 			p.StockQty = *req.StockQty
 		}
 	}

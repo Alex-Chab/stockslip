@@ -18,6 +18,10 @@
       </form>
       {{end}}
     {{end}}
+    {{if and (eq $doc.DocType "goods_in") (eq $doc.Status "posted")}}
+      <a class="btn btn-primary" href="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/csv" download="">Download CSV (item code)</a>
+      <a class="btn btn-secondary" href="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/csv?code=barcode" download="">Download CSV (barcode)</a>
+    {{end}}
   </div>
 </div>
 

@@ -70,6 +70,10 @@ A multi-tenant SaaS application built with **Go**, **XHTML/HTML templates + HTMX
 SEED_DEMO=true docker compose up --build
 ```
 
+## Connectors
+
+Public pages are at `/connectors`. See [docs/CONNECTORS.md](docs/CONNECTORS.md) for the design and [docs/CONNECTOR_DEVELOPMENT.md](docs/CONNECTOR_DEVELOPMENT.md) for integrating another system.
+
 ## Production
 
 `deploy/docker-compose.prod.yml` runs the app and its own PostgreSQL behind a host-level Caddy. The app listens on `127.0.0.1:8102` and the database port is not published. Never set `SEED_DEMO` here: the demo password is public.

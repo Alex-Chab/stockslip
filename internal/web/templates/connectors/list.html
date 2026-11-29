@@ -1,0 +1,31 @@
+{{define "content"}}
+<style>
+  .cx-head { max-width: 640px; margin: 8px 0 24px; }
+  .cx-head h1 { font-size: clamp(28px, 4vw, 38px); letter-spacing: -0.03em; line-height: 1.12; margin: 0 0 8px; }
+  .cx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; }
+  .cx-card { display: flex; flex-direction: column; gap: 10px; margin: 0; color: inherit; text-decoration: none !important; }
+  .cx-card:hover, .cx-card:focus-visible { border-color: var(--primary); }
+  .cx-card h2 { margin: 0; font-size: 19px; }
+  .cx-card p { margin: 0; font-size: 14px; }
+  .cx-more { margin-top: auto; color: var(--primary); font-weight: 600; font-size: 14px; }
+  .cx-foot { margin-top: 28px; font-size: 14px; }
+</style>
+
+<header class="cx-head">
+  <h1>Connectors</h1>
+  <p class="text-muted">Link StockSlip to the systems that run your business.</p>
+</header>
+
+<div class="cx-grid">
+  {{range index .Data "Connectors"}}
+  <a class="card cx-card" href="/connectors/{{.Slug}}">
+    <div><span class="badge {{if .Ready}}badge-ok{{else}}badge-draft{{end}}">{{.Status.Label}}</span></div>
+    <h2>{{.Name}}</h2>
+    <p class="text-muted">{{.Summary}}</p>
+    <span class="cx-more">{{if .Ready}}Set it up{{else}}See the plan{{end}} &rarr;</span>
+  </a>
+  {{end}}
+</div>
+
+<p class="cx-foot text-muted">Developing an integration? Read <a href="/docs/connectors">Build a connector</a>.</p>
+{{end}}

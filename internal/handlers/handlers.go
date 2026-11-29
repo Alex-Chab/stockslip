@@ -196,6 +196,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /a/{slug}/panel/documents/{docType}", reqAcc(s.handleDocumentsList))
 	mux.HandleFunc("POST /a/{slug}/panel/documents/{docType}", reqAcc(s.handleDocumentCreate))
 	mux.HandleFunc("GET /a/{slug}/panel/documents/view/{id}", reqAcc(s.handleDocumentDetail))
+	mux.HandleFunc("GET /a/{slug}/panel/documents/view/{id}/csv", reqAcc(s.handleDocumentCSV))
 	mux.HandleFunc("POST /a/{slug}/panel/documents/view/{id}/scan", reqAcc(s.handleDocumentPanelScan))
 	mux.HandleFunc("POST /a/{slug}/panel/documents/view/{id}/lines/{lineId}", reqAcc(s.handleDocumentPanelUpdateLine))
 	mux.HandleFunc("POST /a/{slug}/panel/documents/view/{id}/submit", reqAcc(s.handleDocumentSubmit))
@@ -218,6 +219,7 @@ func (s *Server) Routes() http.Handler {
 
 	// Developer Documentation & OpenAPI 3.1 Spec
 	s.registerDocsRoutes(mux)
+	s.registerConnectorRoutes(mux)
 
 	// Built-in OAuth 2.1 Authorization Server & Streamable HTTP MCP Server (/mcp)
 	RegisterOAuthBearerValidator(func(ctx context.Context, srv *Server, rawToken string) (*models.BearerIdentity, error) {
