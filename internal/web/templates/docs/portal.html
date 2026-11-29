@@ -334,7 +334,7 @@
         <div class="docs-mini-card">
           <h4>1. Workspace API Keys (<span class="mono">ss_live_...</span>)</h4>
           <p>
-            Best for ERP sync scripts, webhooks, CI jobs, and headless MCP clients. Generate keys in
+            Best for ERP sync scripts, webhooks, CI jobs, and headless MCP clients (not the ChatGPT app). Generate keys in
             <strong>Control Panel &rarr; Settings &rarr; API Keys</strong>. The raw key is shown once and stored as a SHA-256 hash.
           </p>
         </div>
@@ -365,7 +365,7 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
 
     <!-- 2. MCP Server (ChatGPT & Claude Code) -->
     <section id="mcp" class="card docs-section">
-      <h2>MCP Server: ChatGPT &amp; Claude Code</h2>
+      <h2>MCP Server: ChatGPT, Claude &amp; Codex</h2>
       <p class="docs-lead">
         StockSlip exposes a spec-compliant <strong>Streamable HTTP Model Context Protocol (MCP)</strong> server at
         <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> backed by a built-in OAuth 2.1 Authorization Server
@@ -377,19 +377,21 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
         <strong>ChatGPT</strong> and <strong>Claude.ai / Claude Desktop</strong> connect from OpenAI&rsquo;s and Anthropic&rsquo;s cloud servers, so they require a <strong>public HTTPS URL</strong> (e.g. your production domain or an HTTPS tunnel like ngrok / Cloudflare Tunnel). <strong>Claude Code (CLI)</strong> runs locally and can connect directly to <span class="docs-inline-code">http://localhost:8080/mcp</span> during local development.
       </div>
 
-      <h3>1. Connect in ChatGPT (Custom MCP Connector)</h3>
+      <h3>1. Connect in ChatGPT (Custom MCP Server)</h3>
+      <p class="text-muted" style="font-size:13.5px; margin-top:0;">
+        Web only. According to OpenAI, Pro accounts get read/fetch tools only; write tools need Business or Enterprise/Edu.
+        In Business workspaces only admins and owners can add custom MCP servers; Enterprise/Edu admins can grant the
+        <strong>Create plugins with MCPs</strong> permission. Check the current rules in
+        <a href="https://help.openai.com/en/articles/12584461" rel="noopener">OpenAI&rsquo;s help article</a>.
+      </p>
       <ol class="docs-steps">
-        <li><strong>Enable Developer Mode:</strong> Open ChatGPT (Plus, Pro, Business, Enterprise, or Edu) &rarr; click your profile &rarr; <strong>Settings &rarr; Apps / Connectors</strong> (or <strong>Security and login</strong>) &rarr; <strong>Advanced settings</strong> &rarr; toggle <strong>Developer mode</strong> ON.</li>
-        <li><strong>Add Custom MCP Server:</strong> Open <strong>Apps / Plugins</strong>, click <strong>+</strong> (or <strong>Add custom MCP server</strong> / <strong>Create an MCP app</strong>), and enter:
-          <ul style="margin:6px 0 0; padding-left:18px;">
-            <li><strong>Name:</strong> <span class="docs-inline-code">StockSlip</span></li>
-            <li><strong>MCP Server URL:</strong> <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(must be public HTTPS)</em></li>
-            <li><strong>Authentication:</strong> <strong>OAuth</strong> (leave client ID/secret blank &mdash; ChatGPT auto-discovers <span class="docs-inline-code">/.well-known/oauth-protected-resource</span> and registers via <span class="docs-inline-code">/oauth/register</span>).</li>
-          </ul>
-        </li>
-        <li>Review the Developer Mode prompt, confirm <strong>I understand and want to continue</strong>, and click <strong>Create</strong>.</li>
-        <li><strong>Install &amp; Authenticate:</strong> Install the app, sign in with your StockSlip account, select the target <strong>Workspace</strong> on the consent screen, and click <strong>Approve</strong>.</li>
-        <li><strong>Use in Chat:</strong> Enable <strong>StockSlip</strong> in the chat composer&rsquo;s tools menu and start asking live inventory questions. If you add new tools later, click <strong>Refresh</strong> in the app&rsquo;s settings page.</li>
+        <li>Open <a href="https://chatgpt.com/plugins" rel="noopener">chatgpt.com/plugins</a>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li>
+        <li>Enter the name <span class="docs-inline-code">StockSlip</span> and a short description.</li>
+        <li>Under <strong>Connection</strong>, enter <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(public HTTPS)</em>.</li>
+        <li>Choose <strong>OAuth</strong> authentication. No client ID or secret is needed. ChatGPT does not accept StockSlip API keys here.</li>
+        <li>Select <strong>I understand and want to continue</strong>, then <strong>Create as a plugin</strong>, and review the discovered tools.</li>
+        <li>Install the plugin, sign in to StockSlip, pick a <strong>Workspace</strong>, and click <strong>Approve &amp; Connect</strong>.</li>
+        <li>Start a new chat, type <strong>@</strong>, and select <strong>StockSlip</strong>. After tool changes, open the plugin and select <strong>Refresh</strong>.</li>
       </ol>
 
       <div class="docs-prompts">
@@ -409,11 +411,11 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
 
       <h3>2. Connect in Claude.ai &amp; Claude Desktop (Custom Connector)</h3>
       <ol class="docs-steps">
-        <li>Open <strong>Claude.ai</strong> (web/mobile) or <strong>Claude Desktop</strong> &rarr; <strong>Settings &rarr; Customize &rarr; Connectors</strong> (or <strong>Connectors</strong>).</li>
-        <li>Click <strong>+</strong> / <strong>Add custom connector</strong>.</li>
-        <li>Set <strong>Name</strong> to <span class="docs-inline-code">StockSlip</span> and <strong>Server URL</strong> to <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(must be public HTTPS)</em>.</li>
-        <li>Click <strong>Add / Save</strong>, then complete the OAuth 2.1 sign-in and pick your StockSlip <strong>Workspace</strong> on the consent page.</li>
-        <li>Toggle <strong>StockSlip</strong> on from the <strong>+</strong> (tools) menu inside any Claude chat.</li>
+        <li>Open <strong>Customize &rarr; Connectors</strong>, click <strong>+ Add</strong>, then <strong>Add custom connector</strong>. On Team and Enterprise plans an owner first adds it under <strong>Organization settings &rarr; Connectors</strong> (<strong>Add &rarr; Custom &rarr; Web</strong>).</li>
+        <li>Enter the name <span class="docs-inline-code">StockSlip</span> and the URL <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(public HTTPS on port 443)</em>, then click <strong>Continue</strong>.</li>
+        <li>Review the detected sign-in settings, finish adding the connector, and click <strong>Connect</strong> if shown.</li>
+        <li>Sign in to StockSlip, pick a <strong>Workspace</strong>, and click <strong>Approve &amp; Connect</strong>.</li>
+        <li>In a chat, enable <strong>StockSlip</strong> from <strong>+ &rarr; Connectors</strong>. Free plans are limited to one custom connector.</li>
       </ol>
 
       <h3>3. Connect in Claude Code (CLI &mdash; OAuth 2.1)</h3>
@@ -431,6 +433,41 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
       </p>
       <pre class="docs-pre"><code>claude mcp add --transport http stockslip {{.Data.BaseURL}}/mcp \
   --header "Authorization: Bearer ss_live_your_secret_key"</code></pre>
+
+      <h3>4. Connect in OpenAI Codex CLI</h3>
+      <pre class="docs-pre"><code>codex mcp add stockslip --url {{.Data.BaseURL}}/mcp
+codex mcp login stockslip</code></pre>
+
+      <h3>5. Call from the OpenAI Responses API</h3>
+      <p class="text-muted" style="font-size:13.5px; margin-top:0;">
+        The <span class="docs-inline-code">authorization</span> value is sent to StockSlip as the Bearer token and must be included in every request.
+        Start with a <strong>Read Only</strong> API key.
+      </p>
+      <pre class="docs-pre"><code>export OPENAI_API_KEY="sk-..."
+export OPENAI_MODEL="your-mcp-capable-model"
+export STOCKSLIP_TOKEN="ss_live_your_secret_key"
+
+curl -sS https://api.openai.com/v1/responses \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "'"$OPENAI_MODEL"'",
+    "input": "Which products are low on stock?",
+    "tools": [{
+      "type": "mcp",
+      "server_label": "stockslip",
+      "server_url": "{{.Data.BaseURL}}/mcp",
+      "authorization": "'"$STOCKSLIP_TOKEN"'",
+      "allowed_tools": ["get_store_context", "search_catalog"],
+      "require_approval": "never"
+    }]
+  }'</code></pre>
+
+      <div class="docs-callout">
+        <strong>Permissions:</strong> a <strong>Read Only</strong> API key can call read tools only. Write tools require a
+        <strong>read write</strong> key or OAuth sign-in, and workspace role, warehouse, and price rules still apply.
+        Supported MCP protocol versions: <span class="docs-inline-code">2025-11-25</span>, <span class="docs-inline-code">2025-06-18</span>, <span class="docs-inline-code">2025-03-26</span>.
+      </div>
 
       <h3>OAuth 2.1 Discovery Endpoints</h3>
       <div class="table-wrap">
@@ -478,7 +515,7 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
       <h2>Sales-Floor &amp; Operations MCP Tools</h2>
       <p class="docs-lead">
         All 16 tools are exposed via JSON-RPC 2.0 (<span class="docs-inline-code">tools/list</span> and <span class="docs-inline-code">tools/call</span>)
-        with explicit <span class="docs-inline-code">readOnlyHint</span> and <span class="docs-inline-code">destructiveHint</span> annotations.
+        with explicit <span class="docs-inline-code">readOnlyHint</span> and <span class="docs-inline-code">destructiveHint</span> annotations. Write tools need write access.
       </p>
 
       <div class="table-wrap">
@@ -496,97 +533,97 @@ curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
               <td class="mono">get_store_context</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
               <td class="mono">&mdash;</td>
-              <td>Returns active workspace, currency, caller role, allowed warehouses, and scanner permissions.</td>
+              <td>Returns the active workspace, currency, caller role, allowed warehouses, and scanner permissions.</td>
             </tr>
             <tr>
               <td class="mono">check_product_price_and_stock</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
               <td class="mono">code, warehouse_id?</td>
-              <td>Exact barcode/SKU lookup returning size, color, permitted prices, warehouse stock, and sibling variants.</td>
+              <td>Exact SKU/barcode lookup returning size, color, permitted prices, warehouse stock, and sibling variants.</td>
             </tr>
             <tr>
               <td class="mono">find_product_variants</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
               <td class="mono">query, warehouse_id?</td>
-              <td>Returns a Color &times; Size availability matrix across allowed warehouses for a product name, SKU, or barcode.</td>
+              <td>Color x Size availability matrix across allowed warehouses for a product name, SKU, or barcode.</td>
             </tr>
             <tr>
               <td class="mono">search_catalog</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
-              <td class="mono">query?, category?, size?, color?, warehouse_id?, in_stock_only?, low_stock_only?, min_price?, max_price?</td>
+              <td class="mono">query?, category?, size?, color?, warehouse_id?, in_stock_only?, low_stock_only?, min_price?, max_price?, limit?</td>
               <td>Filtered product search for sales-floor recommendations and restock triage.</td>
             </tr>
             <tr>
               <td class="mono">get_warehouse_summary</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
               <td class="mono">warehouse_id?</td>
-              <td>Dashboard KPIs (SKU count, low stock, open POs, draft Goods In, open Counts).</td>
+              <td>Dashboard KPIs: product count, low stock, open POs, draft Goods In, open counts.</td>
             </tr>
             <tr>
               <td class="mono">list_batches</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
-              <td class="mono">doc_type?, warehouse_id?</td>
+              <td class="mono">batch_type, warehouse_id?, status?</td>
               <td>Lists Purchase Orders, Goods In batches, or Inventory Counts within allowed warehouses.</td>
             </tr>
             <tr>
               <td class="mono">get_batch_details</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
-              <td class="mono">batch_type, id</td>
-              <td>Fetches line items, scanned quantities, and totals for a PO, Goods In, or Count.</td>
+              <td class="mono">batch_type, batch_id</td>
+              <td>Line items, quantities, and totals for a PO, Goods In batch, or Inventory Count.</td>
             </tr>
             <tr>
               <td class="mono">create_batch</td>
               <td><span class="badge pill-wr">Write</span></td>
-              <td class="mono">batch_type, warehouse_id?, supplier?, reference?, notes?</td>
-              <td>Creates a new draft Purchase Order, Goods In batch, or open Inventory Count.</td>
+              <td class="mono">batch_type, warehouse_id?, price_type?, supplier?, reference?, location?, notes?</td>
+              <td>Creates a draft Purchase Order, draft Goods In batch, or open Inventory Count.</td>
             </tr>
             <tr>
               <td class="mono">scan_batch_item</td>
               <td><span class="badge pill-wr">Write</span></td>
-              <td class="mono">batch_type, id, code, qty?</td>
-              <td>Scans/adds a barcode or SKU into an open draft PO, Goods In, or Inventory Count.</td>
+              <td class="mono">batch_type, batch_id, code, qty?</td>
+              <td>Adds a SKU or barcode to a draft PO, draft Goods In batch, or open Inventory Count.</td>
             </tr>
             <tr>
               <td class="mono">submit_purchase_order</td>
-              <td><span class="badge pill-wr">Write</span></td>
-              <td class="mono">id</td>
-              <td>Transitions a draft Purchase Order to <span class="docs-inline-code">submitted</span>.</td>
+              <td><span class="badge pill-dest">Destructive</span></td>
+              <td class="mono">batch_id</td>
+              <td>Moves a draft Purchase Order to submitted.</td>
             </tr>
             <tr>
               <td class="mono">post_goods_in</td>
               <td><span class="badge pill-dest">Destructive</span></td>
-              <td class="mono">id</td>
-              <td>Posts a draft Goods In batch and increments live <span class="docs-inline-code">warehouse_stock</span>.</td>
+              <td class="mono">batch_id</td>
+              <td>Posts a draft Goods In batch and increments live warehouse stock.</td>
             </tr>
             <tr>
               <td class="mono">apply_inventory_count</td>
               <td><span class="badge pill-dest">Destructive</span></td>
-              <td class="mono">id</td>
-              <td>Applies an open Inventory Count and reconciles live warehouse stock to counted quantities.</td>
+              <td class="mono">count_id</td>
+              <td>Applies an open Inventory Count, overwriting warehouse stock with counted quantities.</td>
             </tr>
             <tr>
               <td class="mono">create_product</td>
               <td><span class="badge pill-wr">Write</span></td>
-              <td class="mono">product_id, name, barcode?, category?, size?, color?, unit?, cost_price?, sell_price?, min_stock?</td>
-              <td>Creates a new SKU in the catalog including optional size and color attributes.</td>
+              <td class="mono">sku, name, barcode?, category?, size?, color?, unit?, cost_price?, sell_price?, stock_qty?, min_stock?, warehouse_id?</td>
+              <td>Creates a new SKU, including optional size, color, and initial stock.</td>
             </tr>
             <tr>
               <td class="mono">update_product_price</td>
-              <td><span class="badge pill-adm">Admin</span></td>
-              <td class="mono">product_id, price_type, amount</td>
-              <td>Upserts <span class="docs-inline-code">sales</span> or <span class="docs-inline-code">cost</span> price (Admin only).</td>
+              <td><span class="badge pill-dest">Destructive &middot; Admin</span></td>
+              <td class="mono">price_type, amount, code or product_id</td>
+              <td>Overwrites a sales or cost price (admin only).</td>
             </tr>
             <tr>
               <td class="mono">list_suppliers</td>
               <td><span class="badge pill-ro">Read-Only</span></td>
-              <td class="mono">&mdash;</td>
-              <td>Lists workspace suppliers for Purchase Order and Goods In workflows.</td>
+              <td class="mono">query?</td>
+              <td>Lists workspace suppliers.</td>
             </tr>
             <tr>
               <td class="mono">create_supplier</td>
-              <td><span class="badge pill-adm">Admin</span></td>
+              <td><span class="badge pill-adm">Write &middot; Admin</span></td>
               <td class="mono">code, name, email?, phone?, address?, notes?</td>
-              <td>Creates a new supplier record (Admin only).</td>
+              <td>Creates a supplier record (admin only).</td>
             </tr>
           </tbody>
         </table>

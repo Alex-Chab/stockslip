@@ -143,6 +143,39 @@ func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
+// GoogleSignInViolation returns why a Google session may not access acc, or ""
+// when the tenant's Google Sign-In policy allows it.
+func GoogleSignInViolation(ctx context.Context, store *db.Store, acc *models.Account, user *models.User, sess *models.SessionInfo) string {
+	if sess == nil || (sess.AuthMethod != "google" && sess.AuthMethod != "google+totp") {
+		return ""
+	}
+	if !acc.AllowGoogleAuth {
+		return "Google Sign-In is disabled for " + acc.Name + ". Please sign in with password or passkey."
+	}
+	if acc.GoogleAllowedDomain == "" {
+		return ""
+	}
+	allowed := strings.ToLower(strings.TrimSpace(acc.GoogleAllowedDomain))
+	id, _ := store.GetUserIdentity(ctx, user.ID, "google")
+	emailDomain := ""
+	if parts := strings.SplitN(strings.ToLower(user.Email), "@", 2); len(parts) == 2 {
+		emailDomain = parts[1]
+	}
+	hosted := ""
+	if id != nil {
+		hosted = strings.ToLower(strings.TrimSpace(id.HostedDomain))
+	}
+	if hosted != allowed && emailDomain != allowed {
+		return acc.Name + " restricts Google Sign-In to @" + allowed + " accounts."
+	}
+	return ""
+}
+
+// NeedsAdminMFA reports whether acc requires MFA that this session lacks.
+func NeedsAdminMFA(acc *models.Account, sess *models.SessionInfo) bool {
+	return acc.RequireMFAAdmins && acc.IsAdmin() && (sess == nil || !sess.IsMFAVerified())
+}
+
 // RequireAccount ensures the user is authenticated, belongs to {slug}, satisfies tenant auth policies, and loads allowed warehouses.
 func RequireAccount(store *db.Store, next http.HandlerFunc) http.HandlerFunc {
 	return RequireAuth(func(w http.ResponseWriter, r *http.Request) {
@@ -156,31 +189,13 @@ func RequireAccount(store *db.Store, next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		// Tenant policy 1: Google Sign-In restriction
-		if sess != nil && (sess.AuthMethod == "google" || sess.AuthMethod == "google+totp") {
-			if !acc.AllowGoogleAuth {
-				http.Redirect(w, r, "/accounts?error="+url.QueryEscape("Google Sign-In is disabled for "+acc.Name+". Please sign in with password or passkey."), http.StatusSeeOther)
-				return
-			}
-			if acc.GoogleAllowedDomain != "" {
-				allowed := strings.ToLower(strings.TrimSpace(acc.GoogleAllowedDomain))
-				id, _ := store.GetUserIdentity(r.Context(), user.ID, "google")
-				emailDomain := ""
-				if parts := strings.SplitN(strings.ToLower(user.Email), "@", 2); len(parts) == 2 {
-					emailDomain = parts[1]
-				}
-				hosted := ""
-				if id != nil {
-					hosted = strings.ToLower(strings.TrimSpace(id.HostedDomain))
-				}
-				if hosted != allowed && emailDomain != allowed {
-					http.Redirect(w, r, "/accounts?error="+url.QueryEscape(acc.Name+" restricts Google Sign-In to @"+allowed+" accounts."), http.StatusSeeOther)
-					return
-				}
-			}
+		if msg := GoogleSignInViolation(r.Context(), store, acc, user, sess); msg != "" {
+			http.Redirect(w, r, "/accounts?error="+url.QueryEscape(msg), http.StatusSeeOther)
+			return
 		}
 
 		// Tenant policy 2: Require MFA (TOTP or Passkey) for tenant admins / owners only
-		if acc.RequireMFAAdmins && acc.IsAdmin() && (sess == nil || !sess.IsMFAVerified()) {
+		if NeedsAdminMFA(acc, sess) {
 			nextURI := r.URL.RequestURI()
 			http.Redirect(w, r, "/account/security?mfa_required=1&tenant="+url.QueryEscape(acc.Name)+"&next="+url.QueryEscape(nextURI), http.StatusSeeOther)
 			return

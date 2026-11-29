@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -14,7 +15,17 @@ import (
 	"inventory-saas/internal/models"
 )
 
-const mcpProtocolVersion = "2025-03-26"
+// mcpProtocolVersions lists the supported MCP revisions, newest first.
+var mcpProtocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26"}
+
+// negotiateMCPProtocolVersion echoes a supported client version, otherwise
+// offers the newest one this server implements.
+func negotiateMCPProtocolVersion(requested string) string {
+	if slices.Contains(mcpProtocolVersions, requested) {
+		return requested
+	}
+	return mcpProtocolVersions[0]
+}
 
 // registerMCPRoutes mounts the Streamable HTTP MCP JSON-RPC 2.0 endpoint (/mcp).
 func (s *Server) registerMCPRoutes(mux *http.ServeMux) {
@@ -200,10 +211,17 @@ type mcpToolAnnotations struct {
 }
 
 type mcpToolDefinition struct {
-	Name        string             `json:"name"`
-	Description string             `json:"description"`
-	InputSchema map[string]any     `json:"inputSchema"`
-	Annotations mcpToolAnnotations `json:"annotations"`
+	Name            string              `json:"name"`
+	Title           string              `json:"title"`
+	Description     string              `json:"description"`
+	InputSchema     map[string]any      `json:"inputSchema"`
+	Annotations     mcpToolAnnotations  `json:"annotations"`
+	SecuritySchemes []mcpSecurityScheme `json:"securitySchemes"`
+}
+
+type mcpSecurityScheme struct {
+	Type   string   `json:"type"`
+	Scopes []string `json:"scopes"`
 }
 
 type mcpTextContent struct {
@@ -236,6 +254,17 @@ func (s *Server) handleMCPPost(w http.ResponseWriter, r *http.Request) {
 		req.JSONRPC = "2.0"
 	}
 
+	// An unknown MCP-Protocol-Version must get HTTP 400. Clients that speak a
+	// newer, stateless revision then fall back to initialize.
+	if v := r.Header.Get("MCP-Protocol-Version"); v != "" && req.Method != "initialize" && !slices.Contains(mcpProtocolVersions, v) {
+		writeOAuthJSON(w, http.StatusBadRequest, jsonRPCResponse{
+			JSONRPC: "2.0",
+			ID:      req.ID,
+			Error:   &jsonRPCError{Code: -32600, Message: "Unsupported MCP-Protocol-Version; supported: " + strings.Join(mcpProtocolVersions, ", ")},
+		})
+		return
+	}
+
 	// JSON-RPC notifications have no id (or are notifications/*).
 	if len(req.ID) == 0 || string(req.ID) == "null" || strings.HasPrefix(req.Method, "notifications/") {
 		w.WriteHeader(http.StatusAccepted)
@@ -249,11 +278,15 @@ func (s *Server) handleMCPPost(w http.ResponseWriter, r *http.Request) {
 func (s *Server) dispatchMCPMethod(ctx context.Context, ident *mcpIdentity, req jsonRPCRequest) jsonRPCResponse {
 	switch req.Method {
 	case "initialize":
+		var initParams struct {
+			ProtocolVersion string `json:"protocolVersion"`
+		}
+		_ = json.Unmarshal(req.Params, &initParams)
 		return jsonRPCResponse{
 			JSONRPC: "2.0",
 			ID:      req.ID,
 			Result: map[string]any{
-				"protocolVersion": mcpProtocolVersion,
+				"protocolVersion": negotiateMCPProtocolVersion(initParams.ProtocolVersion),
 				"capabilities": map[string]any{
 					"tools": map[string]any{
 						"listChanged": false,
@@ -349,7 +382,7 @@ func mcpToolDefinitions() []mcpToolDefinition {
 		return mcpToolAnnotations{Title: title, ReadOnlyHint: false, DestructiveHint: true, IdempotentHint: false, OpenWorldHint: false}
 	}
 
-	return []mcpToolDefinition{
+	tools := []mcpToolDefinition{
 		{
 			Name:        "get_store_context",
 			Description: "Returns the authenticated StockSlip workspace account, currency, user role, allowed warehouses, and scanner/price visibility permissions.",
@@ -486,7 +519,7 @@ func mcpToolDefinitions() []mcpToolDefinition {
 				},
 				"required": []string{"batch_id"},
 			},
-			Annotations: wr("Submit Purchase Order"),
+			Annotations: destr("Submit Purchase Order"),
 		},
 		{
 			Name:        "post_goods_in",
@@ -548,7 +581,7 @@ func mcpToolDefinitions() []mcpToolDefinition {
 				},
 				"required": []string{"price_type", "amount"},
 			},
-			Annotations: wr("Update Product Price"),
+			Annotations: destr("Update Product Price"),
 		},
 		{
 			Name:        "list_suppliers",
@@ -579,11 +612,42 @@ func mcpToolDefinitions() []mcpToolDefinition {
 			Annotations: wr("Create Supplier"),
 		},
 	}
+	for i := range tools {
+		tools[i].Title = tools[i].Annotations.Title
+		tools[i].SecuritySchemes = []mcpSecurityScheme{{Type: "oauth2", Scopes: []string{oauthDefaultScope}}}
+	}
+	return tools
+}
+
+func isMCPWriteTool(name string) bool {
+	for _, t := range mcpToolDefinitions() {
+		if t.Name == name {
+			return !t.Annotations.ReadOnlyHint
+		}
+	}
+	return false
+}
+
+// canWrite reports whether the credential may change data. OAuth consent grants
+// read and write; an API key needs the "write" scope.
+func (id *mcpIdentity) canWrite() bool {
+	if id.AuthMethod == "oauth" {
+		return true
+	}
+	scopes := strings.Fields(id.Scope)
+	return slices.Contains(scopes, "write") || slices.Contains(scopes, "*")
 }
 
 // --- Tool Execution ---
 
 func (s *Server) executeMCPTool(ctx context.Context, id *mcpIdentity, name string, args map[string]any) mcpCallToolResult {
+	if isMCPWriteTool(name) && !id.canWrite() {
+		return mcpToolErr("forbidden: this API key is read-only")
+	}
+	// Store queries treat an empty warehouse list as "all warehouses".
+	if len(id.AllowedWarehouses) == 0 && name != "get_store_context" {
+		return mcpToolErr("forbidden: no warehouses are assigned to your user")
+	}
 	switch name {
 	case "get_store_context":
 		return s.mcpGetStoreContext(id)

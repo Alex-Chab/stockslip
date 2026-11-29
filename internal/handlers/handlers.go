@@ -82,7 +82,8 @@ func NewServer(store *db.Store, cfg config.Config) *Server {
 			}
 			return ""
 		},
-		"upper": strings.ToUpper,
+		"upper":       strings.ToUpper,
+		"demoEnabled": func() bool { return s.Config.SeedDemo },
 	}
 	return s
 }

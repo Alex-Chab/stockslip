@@ -26,14 +26,18 @@ func main() {
 	if err := store.Migrate(ctx); err != nil {
 		log.Fatalf("database migration failed: %v", err)
 	}
-	if err := store.SeedDemo(ctx); err != nil {
-		log.Printf("seed warning: %v", err)
+	if cfg.SeedDemo {
+		if err := store.SeedDemo(ctx); err != nil {
+			log.Printf("seed warning: %v", err)
+		}
 	}
 
 	srv := handlers.NewServer(store, cfg)
 	addr := ":" + cfg.Port
 	log.Printf("StockSlip Inventory SaaS listening on http://localhost%s", addr)
-	log.Printf("Demo login: admin@demo.local / demo1234 (account: demo-store)")
+	if cfg.SeedDemo {
+		log.Printf("Demo login: admin@demo.local / demo1234 (account: demo-store)")
+	}
 	if err := http.ListenAndServe(addr, srv.Routes()); err != nil {
 		log.Fatalf("server error: %v", err)
 	}

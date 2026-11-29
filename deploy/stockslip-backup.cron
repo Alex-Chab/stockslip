@@ -1,0 +1,2 @@
+# Nightly StockSlip database dump (server time).
+15 3 * * * root /opt/stockslip/deploy/backup.sh >> /var/log/stockslip-backup.log 2>&1

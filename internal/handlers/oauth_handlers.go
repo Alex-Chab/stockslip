@@ -113,7 +113,7 @@ func (s *Server) handleOAuthAuthorizationServerMetadata(w http.ResponseWriter, r
 		"authorization_endpoint":                     base + "/oauth/authorize",
 		"token_endpoint":                             base + "/oauth/token",
 		"registration_endpoint":                      base + "/oauth/register",
-		"scopes_supported":                           []string{oauthDefaultScope},
+		"scopes_supported":                           []string{oauthDefaultScope, "offline_access"},
 		"response_types_supported":                   []string{"code"},
 		"grant_types_supported":                      []string{"authorization_code", "refresh_token"},
 		"code_challenge_methods_supported":           []string{"S256"},
@@ -159,9 +159,8 @@ func (s *Server) handleOAuthRegister(w http.ResponseWriter, r *http.Request) {
 	if len(req.ResponseTypes) == 0 {
 		req.ResponseTypes = []string{"code"}
 	}
-	if strings.TrimSpace(req.TokenEndpointAuthMethod) == "" {
-		req.TokenEndpointAuthMethod = "none"
-	}
+	// Only public clients are supported: no client secret is ever issued.
+	req.TokenEndpointAuthMethod = "none"
 	if strings.TrimSpace(req.ClientName) == "" {
 		req.ClientName = "MCP Client"
 	}
@@ -233,6 +232,10 @@ func (s *Server) handleOAuthAuthorizeGet(w http.ResponseWriter, r *http.Request)
 	codeChallengeMethod := strings.TrimSpace(q.Get("code_challenge_method"))
 	resource := strings.TrimSpace(q.Get("resource"))
 
+	if !isOwnResource(s.requestBaseURL(r), resource) {
+		http.Error(w, "invalid_target: resource does not identify this server", http.StatusBadRequest)
+		return
+	}
 	client, errMsg := s.resolveAndValidateAuthorizeRequest(r.Context(), clientID, redirectURI, responseType, codeChallenge, codeChallengeMethod)
 	if errMsg != "" {
 		http.Error(w, errMsg, http.StatusBadRequest)
@@ -298,6 +301,10 @@ func (s *Server) handleOAuthAuthorizePost(w http.ResponseWriter, r *http.Request
 	decision := strings.TrimSpace(r.FormValue("decision"))
 	accountID := parseInt64(r.FormValue("account_id"))
 
+	if !isOwnResource(s.requestBaseURL(r), resource) {
+		http.Error(w, "invalid_target: resource does not identify this server", http.StatusBadRequest)
+		return
+	}
 	client, errMsg := s.resolveAndValidateAuthorizeRequest(r.Context(), clientID, redirectURI, responseType, codeChallenge, codeChallengeMethod)
 	if errMsg != "" {
 		http.Error(w, errMsg, http.StatusBadRequest)
@@ -320,6 +327,32 @@ func (s *Server) handleOAuthAuthorizePost(w http.ResponseWriter, r *http.Request
 	acc, err := s.Store.GetAccountMembershipByID(r.Context(), accountID, user.ID)
 	if err != nil || acc == nil {
 		http.Error(w, "Selected workspace account not found or access denied", http.StatusForbidden)
+		return
+	}
+
+	// An OAuth grant must satisfy the same workspace policy as the web panel.
+	tenant, err := s.Store.GetAccountForUser(r.Context(), acc.Slug, user.ID)
+	if err != nil || tenant == nil {
+		http.Error(w, "Selected workspace account not found or access denied", http.StatusForbidden)
+		return
+	}
+	sess := auth.CurrentSession(r.Context())
+	if msg := auth.GoogleSignInViolation(r.Context(), s.Store, tenant, user, sess); msg != "" {
+		http.Error(w, msg, http.StatusForbidden)
+		return
+	}
+	if auth.NeedsAdminMFA(tenant, sess) {
+		retry := url.Values{}
+		for k, v := range map[string]string{
+			"client_id": clientID, "redirect_uri": redirectURI, "response_type": responseType, "scope": scope,
+			"state": state, "code_challenge": codeChallenge, "code_challenge_method": codeChallengeMethod, "resource": resource,
+		} {
+			if v != "" {
+				retry.Set(k, v)
+			}
+		}
+		http.Redirect(w, r, "/account/security?mfa_required=1&tenant="+url.QueryEscape(tenant.Name)+
+			"&next="+url.QueryEscape("/oauth/authorize?"+retry.Encode()), http.StatusSeeOther)
 		return
 	}
 
@@ -565,11 +598,13 @@ func (s *Server) resolveAndValidateAuthorizeRequest(
 		}
 	}
 
-	if client == nil {
+	staleCIMD := client != nil && client.IsCIMD && !validateOAuthRedirectURI(client, redirectURI)
+	if client == nil || staleCIMD {
 		// Support CIMD (HTTPS URL client_id) or well-known MCP clients.
 		if isCIMDClientID(clientID) {
 			client = resolveCIMDClient(ctx, clientID, redirectURI)
-			if client != nil && s.Store != nil {
+			// Do not cache an empty result from an unreachable document.
+			if client != nil && len(client.RedirectURIs) > 0 && s.Store != nil {
 				_, _ = s.Store.UpsertOAuthClient(ctx, *client)
 			}
 		} else if isWellKnownMCPCallback(redirectURI) || isLoopbackRedirectURI(redirectURI) {
@@ -784,6 +819,16 @@ func appendOAuthRedirectParams(baseURI string, params map[string]string) string 
 	}
 	u.RawQuery = q.Encode()
 	return u.String()
+}
+
+// isOwnResource accepts an absent RFC 8707 resource, or one naming this server
+// or its MCP endpoint.
+func isOwnResource(base, resource string) bool {
+	if resource == "" {
+		return true
+	}
+	got := normalizeResourceURI(resource)
+	return strings.EqualFold(got, base) || strings.EqualFold(got, base+"/mcp")
 }
 
 func normalizeResourceURI(raw string) string {

@@ -4,7 +4,9 @@
 
 <div class="card auth-card">
   <h2 style="margin-top:0;">Sign In</h2>
+  {{if demoEnabled}}
   <p class="text-muted" style="font-size:13px;">Demo credentials: <span class="mono">admin@demo.local</span> / <span class="mono">demo1234</span></p>
+  {{end}}
 
   <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;">
     {{if $googleEnabled}}
@@ -30,7 +32,7 @@
     <input type="hidden" name="next" value="{{$next}}" />
     <div class="form-group">
       <label for="email">Email</label>
-      <input id="email" type="email" name="email" value="{{index .Data "Email"}}" required="required" autocomplete="username webauthn" placeholder="admin@demo.local" />
+      <input id="email" type="email" name="email" value="{{index .Data "Email"}}" required="required" autocomplete="username webauthn" placeholder="{{if demoEnabled}}admin@demo.local{{else}}you@company.com{{end}}" />
     </div>
     <div class="form-group">
       <label for="password">Password</label>

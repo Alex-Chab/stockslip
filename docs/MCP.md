@@ -1,9 +1,9 @@
 # StockSlip MCP Server & OAuth 2.1 Integration Guide
 
-StockSlip includes a built-in **Streamable HTTP Model Context Protocol (MCP)** server (`POST /mcp`, `GET /mcp`, `DELETE /mcp`) and a spec-compliant **OAuth 2.1 Authorization Server** so sales-floor associates, warehouse managers, and engineers can query live stock, check size/color variants, and draft Purchase Orders directly inside **ChatGPT** and **Claude Code**.
+StockSlip includes a built-in **Streamable HTTP Model Context Protocol (MCP)** server (`POST /mcp`, `GET /mcp`, `DELETE /mcp`) and a spec-compliant **OAuth 2.1 Authorization Server** so sales-floor associates, warehouse managers, and engineers can query live stock, check size/color variants, and draft Purchase Orders directly inside **ChatGPT**, **Claude**, **Claude Code**, and **Codex**.
 
 - **MCP Endpoint:** `https://stockslip.app/mcp`
-- **Protocol Version:** `2025-03-26` (JSON-RPC 2.0 over Streamable HTTP)
+- **Protocol Versions:** `2025-11-25`, `2025-06-18`, `2025-03-26` (JSON-RPC 2.0 over Streamable HTTP, no JSON-RPC batching). The `2026-07-28` revision is not implemented; such requests get HTTP 400 so that clients supporting both can fall back to `initialize`.
 - **Interactive Web Guide:** `https://stockslip.app/docs#mcp`
 
 ---
@@ -27,10 +27,12 @@ WWW-Authenticate: Bearer resource_metadata="https://stockslip.app/.well-known/oa
 | `POST /oauth/token` | OAuth 2.1 | Verifies PKCE `S256` `code_verifier` (or rotates `refresh_token`) and issues opaque Bearer access tokens (1h) + refresh tokens (30d). |
 
 ### Supported Redirect URIs
-- **ChatGPT:** `https://chatgpt.com/connector_platform_oauth_redirect`
-- **Claude.ai:** `https://claude.ai/api/mcp/auth_callback`
-- **Claude Code / Local CLI:** Port-agnostic loopback redirects (`http://127.0.0.1:<port>/...` and `http://localhost:<port>/...`)
-- **DCR & CIMD:** Dynamically registered redirect URIs and HTTPS Client ID Metadata Documents.
+- **ChatGPT:** `https://chatgpt.com/connector_platform_oauth_redirect`, or a per-connection `https://chatgpt.com/connector/oauth/{callback_id}` registered through DCR or CIMD
+- **Claude.ai / Claude Desktop:** `https://claude.ai/api/mcp/auth_callback`
+- **Claude Code / local CLI:** port-agnostic loopback redirects (`http://127.0.0.1:<port>/...` and `http://localhost:<port>/...`)
+- **Other clients:** redirect URIs from Dynamic Client Registration or an HTTPS Client ID Metadata Document
+
+The server issues tokens to public clients only (`token_endpoint_auth_method: none`), advertises `offline_access`, and rejects a `resource` parameter that does not name this server. Workspace sign-in policies (admin MFA, Google Sign-In restrictions) also apply to the consent screen.
 
 ### Automatic Workspace, Warehouse & Price Scoping
 Every MCP tool call executes as the authenticated `(account_id, user_id)` chosen on the consent screen (or bound to a static `ss_live_...` API Key):
@@ -38,25 +40,58 @@ Every MCP tool call executes as the authenticated `(account_id, user_id)` chosen
 - `standard` users can only inspect or mutate their single assigned warehouse.
 - `ScannerPermissions` from the user's User Group are enforced on every tool response (e.g., `cost_price` is never leaked when `show_cost_price` is `false`; `sell_price` is omitted when `show_sales_price` is `false`).
 - Admin-only tools (`update_product_price`, `create_supplier`) require the `admin` role.
+- A **Read Only** API key can call read tools only.
+- Users with no assigned warehouse can call only `get_store_context`.
 
 ---
 
-## 2. Connecting ChatGPT (Custom MCP Connector)
+## 2. Connecting ChatGPT (Custom MCP Server)
 
-> **Public HTTPS required:** ChatGPT connects from OpenAI's cloud, so `http://localhost:8080/mcp` cannot be reached directly. Deploy StockSlip behind HTTPS or expose it via an HTTPS tunnel (e.g. `ngrok` or Cloudflare Tunnel).
+> **Public HTTPS required:** ChatGPT connects from OpenAI's cloud, so `http://localhost:8080/mcp` cannot be reached directly.
 
-1. **Enable Developer Mode** (Plus, Pro, Business, Enterprise, or Edu):
-   - Open ChatGPT web → click your profile → **Settings → Apps / Connectors** (or **Security and login**) → **Advanced settings** → toggle **Developer mode** ON.
-2. **Add Custom MCP Server:**
-   - Open **Apps / Plugins**, click **`+`** (or **Add custom MCP server** / **Create an MCP app**), and enter:
-     - **Name:** `StockSlip`
-     - **MCP Server URL:** `https://stockslip.app/mcp`
-     - **Authentication:** `OAuth` (leave client ID/secret blank — ChatGPT uses automatic RFC 9728/8414 discovery + RFC 7591 Dynamic Client Registration).
-   - Confirm **"I understand and want to continue"** and click **Create**.
-3. **Install & Authenticate:**
-   - Install the app, sign in to StockSlip, select the **Workspace Account** you want ChatGPT to access, and click **Approve**.
-4. **Use in Chat:**
-   - Enable **StockSlip** from the chat composer's tools menu. If you update StockSlip tools later, open the app settings in ChatGPT and click **Refresh**.
+**Availability** (per [OpenAI's help article](https://help.openai.com/en/articles/12584461), checked 2026-11-29): web only; Pro accounts get read/fetch tools only; write tools need Business or Enterprise/Edu. In Business workspaces only admins and owners can add custom MCP servers; Enterprise/Edu admins can grant the **Create plugins with MCPs** permission. Developer mode does not need to be turned on first.
+
+1. Open <https://chatgpt.com/plugins>, select **+**, then **Add custom MCP server**.
+2. Enter the name `StockSlip` and a short description.
+3. Under **Connection**, enter `https://stockslip.app/mcp`.
+4. Choose **OAuth** authentication. No client ID or secret is needed. ChatGPT does not accept static API keys.
+5. Select **I understand and want to continue**, then **Create as a plugin**, and review the discovered tools.
+6. Install the plugin, sign in to StockSlip, pick the workspace, and click **Approve & Connect**.
+7. Start a new chat, type **@**, and select **StockSlip**.
+
+After tool changes are deployed, open the plugin, select **Refresh**, and start a new chat.
+
+### Testing from the OpenAI API
+
+In the [API Playground](https://platform.openai.com/playground), choose **Tools → Add → MCP Server**. With the Responses API:
+
+```bash
+export OPENAI_MODEL="<a model that supports the MCP tool>"
+curl -sS https://api.openai.com/v1/responses \
+  -H "Authorization: Bearer $OPENAI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "'"$OPENAI_MODEL"'",
+    "input": "Which products are low on stock?",
+    "tools": [{
+      "type": "mcp",
+      "server_label": "stockslip",
+      "server_url": "https://stockslip.app/mcp",
+      "authorization": "'"$STOCKSLIP_TOKEN"'",
+      "allowed_tools": ["get_store_context", "search_catalog"],
+      "require_approval": "never"
+    }]
+  }'
+```
+
+`authorization` is sent to StockSlip as the Bearer token and must be included in every request. Use a **Read Only** API key. With `require_approval` omitted, each call returns an `mcp_approval_request` to approve.
+
+### Codex CLI
+
+```bash
+codex mcp add stockslip --url https://stockslip.app/mcp
+codex mcp login stockslip
+```
 
 ### Example Sales-Floor & Operations Prompts
 
@@ -70,15 +105,13 @@ Every MCP tool call executes as the authenticated `(account_id, user_id)` chosen
 
 ## 3. Connecting Claude.ai & Claude Desktop (Custom Connector)
 
-> **Public HTTPS required:** Remote connectors in Claude.ai and Claude Desktop connect from Anthropic's cloud and require a publicly accessible HTTPS URL.
+> **Public HTTPS on port 443 required:** remote connectors connect from Anthropic's cloud.
 
-1. Open **Claude.ai** (web/mobile) or **Claude Desktop** → **Settings → Customize → Connectors** (or **Connectors**).
-2. Click **`+` / Add custom connector**.
-3. Enter:
-   - **Name:** `StockSlip`
-   - **Server URL:** `https://stockslip.app/mcp`
-4. Click **Add / Save**, complete the OAuth 2.1 browser sign-in, choose your StockSlip **Workspace**, and click **Approve**.
-5. Enable **StockSlip** from the **`+` (tools)** menu inside any Claude chat.
+1. Open **Customize → Connectors**, click **+ Add**, then **Add custom connector**. On Team and Enterprise plans an owner first adds it under **Organization settings → Connectors** (**Add → Custom → Web**).
+2. Enter the name `StockSlip` and the URL `https://stockslip.app/mcp`, then click **Continue**.
+3. Review the detected sign-in settings, finish adding the connector, and click **Connect** if shown.
+4. Sign in to StockSlip, choose your workspace, and click **Approve & Connect**.
+5. In a chat, enable **StockSlip** from **+ → Connectors**. Free plans are limited to one custom connector.
 
 ---
 
@@ -124,22 +157,22 @@ All tools declare JSON Schema `inputSchema` and MCP annotations (`readOnlyHint`,
 
 | # | Tool Name | Mode | Key Parameters | Description |
 | :- | :--- | :--- | :--- | :--- |
-| 1 | `get_store_context` | Read-Only | *(none)* | Returns active workspace, currency, caller role, allowed warehouses, and `ScannerPermissions`. |
-| 2 | `check_product_price_and_stock` | Read-Only | `code`, `warehouse_id?` | Exact SKU/barcode lookup returning `size`, `color`, permitted prices, warehouse stock, and sibling variants. |
-| 3 | `find_product_variants` | Read-Only | `query`, `warehouse_id?` | Given a product name, SKU, or barcode, returns a Color x Size availability matrix across allowed warehouses. |
-| 4 | `search_catalog` | Read-Only | `query?`, `category?`, `size?`, `color?`, `warehouse_id?`, `in_stock_only?`, `low_stock_only?`, `min_price?`, `max_price?` | Filtered catalog search for customer recommendations and low-stock triage. |
-| 5 | `get_warehouse_summary` | Read-Only | `warehouse_id?` | Dashboard KPIs (total products, low-stock count, stock units, open POs, draft Goods In, open Counts). |
-| 6 | `list_batches` | Read-Only | `doc_type?`, `warehouse_id?` | Lists Purchase Orders, Goods In batches, or Inventory Counts within allowed warehouses. |
-| 7 | `get_batch_details` | Read-Only | `batch_type`, `id` | Returns line items, quantities, and totals for a PO, Goods In batch, or Inventory Count. |
-| 8 | `create_batch` | Write | `batch_type`, `warehouse_id?`, `supplier?`, `reference?`, `notes?` | Creates a new draft Purchase Order, Goods In batch, or open Inventory Count. |
-| 9 | `scan_batch_item` | Write | `batch_type`, `id`, `code`, `qty?` | Scans/adds a SKU or barcode into a draft PO, Goods In batch, or open Inventory Count. |
-| 10 | `submit_purchase_order` | Write | `id` | Marks a draft Purchase Order as `submitted`. |
-| 11 | `post_goods_in` | Destructive | `id` | Posts a draft Goods In batch and increments live `warehouse_stock`. |
-| 12 | `apply_inventory_count` | Destructive | `id` | Finalizes an open Inventory Count and reconciles live `warehouse_stock` to counted quantities. |
-| 13 | `create_product` | Write | `product_id`, `name`, `barcode?`, `category?`, `size?`, `color?`, `unit?`, `cost_price?`, `sell_price?`, `min_stock?` | Creates a new product in the workspace catalog (including `size` and `color`). |
-| 14 | `update_product_price` | Write (Admin) | `product_id`, `price_type`, `amount` | Upserts `sales` or `cost` price for a product. Admin only. |
-| 15 | `list_suppliers` | Read-Only | *(none)* | Lists suppliers configured in the workspace. |
-| 16 | `create_supplier` | Write (Admin) | `code`, `name`, `email?`, `phone?`, `address?`, `notes?` | Creates a new supplier record. Admin only. |
+| 1 | `get_store_context` | Read-Only | *(none)* | Returns the active workspace, currency, caller role, allowed warehouses, and scanner permissions. |
+| 2 | `check_product_price_and_stock` | Read-Only | `code`, `warehouse_id?` | Exact SKU/barcode lookup returning size, color, permitted prices, warehouse stock, and sibling variants. |
+| 3 | `find_product_variants` | Read-Only | `query`, `warehouse_id?` | Color x Size availability matrix across allowed warehouses for a product name, SKU, or barcode. |
+| 4 | `search_catalog` | Read-Only | `query?`, `category?`, `size?`, `color?`, `warehouse_id?`, `in_stock_only?`, `low_stock_only?`, `min_price?`, `max_price?`, `limit?` | Filtered product search for sales-floor recommendations and restock triage. |
+| 5 | `get_warehouse_summary` | Read-Only | `warehouse_id?` | Dashboard KPIs: product count, low stock, open POs, draft Goods In, open counts. |
+| 6 | `list_batches` | Read-Only | `batch_type`, `warehouse_id?`, `status?` | Lists Purchase Orders, Goods In batches, or Inventory Counts within allowed warehouses. |
+| 7 | `get_batch_details` | Read-Only | `batch_type`, `batch_id` | Line items, quantities, and totals for a PO, Goods In batch, or Inventory Count. |
+| 8 | `create_batch` | Write | `batch_type`, `warehouse_id?`, `price_type?`, `supplier?`, `reference?`, `location?`, `notes?` | Creates a draft Purchase Order, draft Goods In batch, or open Inventory Count. |
+| 9 | `scan_batch_item` | Write | `batch_type`, `batch_id`, `code`, `qty?` | Adds a SKU or barcode to a draft PO, draft Goods In batch, or open Inventory Count. |
+| 10 | `submit_purchase_order` | Destructive | `batch_id` | Moves a draft Purchase Order to submitted. |
+| 11 | `post_goods_in` | Destructive | `batch_id` | Posts a draft Goods In batch and increments live warehouse stock. |
+| 12 | `apply_inventory_count` | Destructive | `count_id` | Applies an open Inventory Count, overwriting warehouse stock with counted quantities. |
+| 13 | `create_product` | Write | `sku`, `name`, `barcode?`, `category?`, `size?`, `color?`, `unit?`, `cost_price?`, `sell_price?`, `stock_qty?`, `min_stock?`, `warehouse_id?` | Creates a new SKU, including optional size, color, and initial stock. |
+| 14 | `update_product_price` | Destructive (Admin) | `price_type`, `amount`, `code or product_id` | Overwrites a sales or cost price (admin only). |
+| 15 | `list_suppliers` | Read-Only | `query?` | Lists workspace suppliers. |
+| 16 | `create_supplier` | Write (Admin) | `code`, `name`, `email?`, `phone?`, `address?`, `notes?` | Creates a supplier record (admin only). |
 
 ---
 
@@ -159,3 +192,13 @@ curl -sS -X POST "https://stockslip.app/mcp" \
     "params": {}
   }'
 ```
+
+---
+
+## 7. Testing with MCP Inspector
+
+```bash
+npx @modelcontextprotocol/inspector@latest
+```
+
+Choose **Streamable HTTP**, enter `https://stockslip.app/mcp`, and sign in with OAuth or add an `Authorization: Bearer ss_live_...` header.

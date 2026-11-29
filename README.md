@@ -53,12 +53,12 @@ A multi-tenant SaaS application built with **Go**, **XHTML/HTML templates + HTMX
    ```
    *(Or with Docker Compose: `docker compose up -d postgres`)*
 
-2. Run the Go server (auto-migrates `internal/db/migrations/001`–`004` and seeds demo data):
+2. Run the Go server (auto-migrates `internal/db/migrations/`). `SEED_DEMO=true` also creates the demo data below:
    ```bash
-   go run ./cmd/server
+   SEED_DEMO=true go run ./cmd/server
    ```
 
-3. Open `http://localhost:8080`
+3. Open `http://localhost:8080` (the demo logins and URLs exist only when `SEED_DEMO=true`)
    - **Pre-seeded Demo Admin Login**: `admin@demo.local` / `demo1234` *(Admin — linked to all warehouses: `Main Warehouse` & `East Distribution Center`)*
    - **Pre-seeded Demo Standard User Login**: `user@demo.local` / `demo1234` *(Standard User — linked to `Main Warehouse` only)*
    - **Demo Control Panel**: `http://localhost:8080/a/demo-store/panel`
@@ -67,5 +67,20 @@ A multi-tenant SaaS application built with **Go**, **XHTML/HTML templates + HTMX
 ## Run Everything in Docker
 
 ```bash
-docker compose up --build
+SEED_DEMO=true docker compose up --build
 ```
+
+## Production
+
+`deploy/docker-compose.prod.yml` runs the app and its own PostgreSQL behind a host-level Caddy. The app listens on `127.0.0.1:8102` and the database port is not published. Never set `SEED_DEMO` here: the demo password is public.
+
+On the server, with the source in `/opt/stockslip`:
+
+1. Create `/opt/stockslip/.env` (mode `600`) with `POSTGRES_PASSWORD` and `AUTH_ENCRYPTION_KEY` (each from `openssl rand -hex 32`). Keep `AUTH_ENCRYPTION_KEY` safe: changing it breaks enrolled TOTP secrets. `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are optional.
+2. Build and start:
+   ```bash
+   cd /opt/stockslip
+   sudo docker compose -f deploy/docker-compose.prod.yml --env-file .env up -d --build
+   ```
+3. Copy `deploy/stockslip.caddy` to `/etc/caddy/sites/`, then validate and reload Caddy.
+4. Install `deploy/stockslip-backup.cron` as `/etc/cron.d/stockslip-backup` for nightly dumps into `/opt/stockslip/backups` (kept 14 days, on the same server).

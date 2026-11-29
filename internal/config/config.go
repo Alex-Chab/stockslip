@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -18,6 +19,7 @@ type Config struct {
 	AuthEncryptionKey  []byte // 32-byte AES-256 key
 	WebAuthnRPID       string
 	WebAuthnRPOrigins  []string
+	SeedDemo           bool // create the public demo account (SEED_DEMO=true); never enable in production
 }
 
 func Load() Config {
@@ -61,6 +63,9 @@ func Load() Config {
 		rpOrigins = []string{baseURL}
 	}
 
+	// Demo data ships with a publicly known password, so it is opt-in.
+	seedDemo, _ := strconv.ParseBool(strings.TrimSpace(os.Getenv("SEED_DEMO")))
+
 	return Config{
 		Port:               port,
 		DatabaseURL:        dbURL,
@@ -70,6 +75,7 @@ func Load() Config {
 		AuthEncryptionKey:  encKey,
 		WebAuthnRPID:       rpID,
 		WebAuthnRPOrigins:  rpOrigins,
+		SeedDemo:           seedDemo,
 	}
 }
 

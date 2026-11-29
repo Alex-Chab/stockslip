@@ -198,10 +198,11 @@ func TestMCPUnauthorizedWWWAuthenticateHeader(t *testing.T) {
 func TestMCPInitializeAndToolsList(t *testing.T) {
 	srv := NewServer(nil, config.Config{})
 	ident := &mcpIdentity{
-		UserID:    1,
-		AccountID: 10,
-		User:      &models.User{ID: 1, Email: "clerk@demo.local", FullName: "Alex Clerk"},
-		Account:   &models.Account{ID: 10, Slug: "demo-store", Name: "Demo Retail", Currency: "USD", Role: models.RoleStandard},
+		AuthMethod: "oauth",
+		UserID:     1,
+		AccountID:  10,
+		User:       &models.User{ID: 1, Email: "clerk@demo.local", FullName: "Alex Clerk"},
+		Account:    &models.Account{ID: 10, Slug: "demo-store", Name: "Demo Retail", Currency: "USD", Role: models.RoleStandard},
 		AllowedWarehouses: []models.Warehouse{
 			{ID: 100, Code: "WH-MAIN", Name: "Main Warehouse", IsDefault: true},
 		},
@@ -227,8 +228,8 @@ func TestMCPInitializeAndToolsList(t *testing.T) {
 		if !ok {
 			t.Fatalf("unexpected result type: %T", resp.Result)
 		}
-		if res["protocolVersion"] != "2025-03-26" {
-			t.Fatalf("protocolVersion = %v, want 2025-03-26", res["protocolVersion"])
+		if res["protocolVersion"] != mcpProtocolVersions[0] {
+			t.Fatalf("protocolVersion = %v, want %s", res["protocolVersion"], mcpProtocolVersions[0])
 		}
 	})
 

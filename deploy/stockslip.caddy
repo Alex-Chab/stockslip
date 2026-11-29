@@ -1,0 +1,8 @@
+www.stockslip.app {
+	redir https://stockslip.app{uri} permanent
+}
+
+stockslip.app {
+	import common
+	reverse_proxy 127.0.0.1:8102
+}

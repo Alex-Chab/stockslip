@@ -1447,6 +1447,14 @@ func (s *Store) UpsertProductPrice(ctx context.Context, accountID, productPK int
 	}
 	defer tx.Rollback(ctx)
 
+	var owned bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE id = $1 AND account_id = $2)`, productPK, accountID).Scan(&owned); err != nil {
+		return err
+	}
+	if !owned {
+		return fmt.Errorf("product not found")
+	}
+
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO product_prices (account_id, product_id, price_type, amount, updated_at)
 		VALUES ($1, $2, $3, $4, NOW())

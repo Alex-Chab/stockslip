@@ -12,7 +12,11 @@
     </p>
     <div class="lp-cta-row">
       <a href="/signup" class="btn btn-primary btn-lg">Start Free Workspace</a>
+      {{if demoEnabled}}
       <a href="/login" class="btn btn-secondary btn-lg">Try Live Demo</a>
+      {{else}}
+      <a href="/login" class="btn btn-secondary btn-lg">Sign In</a>
+      {{end}}
     </div>
     <div class="lp-trust-row">
       <span>&#10003; 30-second setup</span>
@@ -105,7 +109,7 @@
   </div>
   <div class="lp-stat">
     <div class="lp-stat-num">AI &amp; MCP Ready</div>
-    <div class="lp-stat-desc">ChatGPT &amp; Claude Code over OAuth 2.1</div>
+    <div class="lp-stat-desc">ChatGPT &amp; Claude over OAuth 2.1</div>
   </div>
   <div class="lp-stat">
     <div class="lp-stat-num">Zero Hardware</div>
@@ -184,7 +188,7 @@
       </div>
       <h2>Ask your inventory in ChatGPT &amp; Claude</h2>
       <p class="lp-mcp-lead">
-        Connect your StockSlip workspace directly to ChatGPT or Claude Code over OAuth 2.1. Sales-floor associates and warehouse managers can check live stock, compare sizes and colors across locations, and draft Purchase Orders in natural language.
+        Connect your StockSlip workspace to ChatGPT, Claude, or Claude Code over OAuth 2.1. Sales-floor associates and warehouse managers can check live stock and compare sizes and colors across locations in natural language.
       </p>
       <ul class="lp-mcp-points">
         <li>
@@ -213,7 +217,7 @@
               <path d="M9 12h6M9 16h4"/>
             </svg>
           </span>
-          <span><strong>Actionable workflows &amp; REST API:</strong> Draft Purchase Orders from chat or integrate ERP and POS systems via <span class="mono">/api/v1</span>.</span>
+          <span><strong>Actionable workflows &amp; REST API:</strong> Draft Purchase Orders from chat where your AI plan allows write tools, or integrate ERP and POS systems via <span class="mono">/api/v1</span>.</span>
         </li>
       </ul>
       <div class="lp-cta-row" style="margin-bottom:0;">
@@ -318,6 +322,7 @@
 </section>
 
 <!-- HIGH-CONTRAST DEMO CTA BANNER -->
+{{if demoEnabled}}
 <section id="demo" class="lp-demo-banner">
   <div class="lp-demo-copy">
     <span class="lp-kicker" style="color:#38bdf8;">Pre-Seeded Demo Environment</span>
@@ -333,4 +338,5 @@
     <a href="/signup" class="btn btn-ghost-dark btn-lg">Create Free Account</a>
   </div>
 </section>
+{{end}}
 {{end}}
