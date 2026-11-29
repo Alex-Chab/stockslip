@@ -26,8 +26,8 @@
         <input type="email" name="email" required="required" placeholder="jordan@company.com" />
       </div>
       <div class="form-group">
-        <label>Password (min 6 chars) *</label>
-        <input type="password" name="password" minlength="6" required="required" />
+        <label>Password (optional for Google / Passkey)</label>
+        <input type="password" name="password" minlength="6" placeholder="Leave blank for Google-only" />
       </div>
       <div class="form-group">
         <label>User Type *</label>
@@ -101,6 +101,11 @@
           <td>
             <div><strong>{{$m.FullName}}</strong></div>
             <div class="mono text-muted" style="font-size:12px;">{{$m.Email}}</div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
+              {{if $m.HasGoogle}}<span class="badge badge-open" style="font-size:10px; padding:2px 6px;">Google</span>{{end}}
+              {{if gt $m.PasskeyCount 0}}<span class="badge badge-ok" style="font-size:10px; padding:2px 6px;">Passkey ({{$m.PasskeyCount}})</span>{{end}}
+              {{if $m.TOTPEnabled}}<span class="badge badge-submitted" style="font-size:10px; padding:2px 6px;">TOTP 2FA</span>{{end}}
+            </div>
           </td>
           <td>
             {{if eq $m.Role "admin"}}
@@ -164,13 +169,20 @@
             </form>
           </td>
           <td class="text-right">
-            {{if ne $m.UserID $.User.ID}}
-            <form method="post" action="/a/{{$.Account.Slug}}/panel/users/{{$m.UserID}}/delete" style="display:inline;" onsubmit="return confirm('Remove {{$m.FullName}} from this tenant?');">
-              <button type="submit" class="btn btn-sm btn-secondary">Remove</button>
-            </form>
-            {{else}}
-            <span class="text-muted" style="font-size:12px;">Current user</span>
-            {{end}}
+            <div style="display:inline-flex; gap:6px; align-items:center; justify-content:flex-end;">
+              {{if $m.TOTPEnabled}}
+              <form method="post" action="/a/{{$.Account.Slug}}/panel/users/{{$m.UserID}}/reset-totp" style="display:inline;" onsubmit="return confirm('Reset TOTP 2FA for {{$m.FullName}}? They will need to re-enroll.');">
+                <button type="submit" class="btn btn-sm btn-secondary">Reset TOTP</button>
+              </form>
+              {{end}}
+              {{if ne $m.UserID $.User.ID}}
+              <form method="post" action="/a/{{$.Account.Slug}}/panel/users/{{$m.UserID}}/delete" style="display:inline;" onsubmit="return confirm('Remove {{$m.FullName}} from this tenant?');">
+                <button type="submit" class="btn btn-sm btn-secondary">Remove</button>
+              </form>
+              {{else}}
+              <span class="text-muted" style="font-size:12px;">Current user</span>
+              {{end}}
+            </div>
           </td>
         </tr>
         {{end}}

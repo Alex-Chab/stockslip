@@ -1,0 +1,18 @@
+{{define "content"}}
+<div class="card auth-card">
+  <h2 style="margin-top:0;">Two-Factor Verification</h2>
+  <p class="text-muted" style="font-size:13px;">
+    Signing in as <span class="mono">{{index .Data "Email"}}</span>. Enter the 6-digit code from your authenticator app or a single-use recovery code.
+  </p>
+  <form method="post" action="/login/mfa">
+    <div class="form-group">
+      <label for="code">Authenticator or Recovery Code</label>
+      <input id="code" type="text" name="code" required="required" autofocus="autofocus" autocomplete="one-time-code" inputmode="text" placeholder="123456 or ABCD-EFGH" class="mono" style="letter-spacing:0.08em; font-size:16px;" />
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Verify &amp; Sign In</button>
+  </form>
+  <p style="margin-top:16px; font-size:13px; text-align:center;">
+    <a href="/login">&larr; Back to Sign In</a>
+  </p>
+</div>
+{{end}}

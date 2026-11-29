@@ -434,14 +434,22 @@ func (s *Server) handleUserCreate(w http.ResponseWriter, r *http.Request) {
 	if role != models.RoleAdmin && role != models.RoleStandard {
 		role = models.RoleStandard
 	}
-	if email == "" || fullName == "" || len(password) < 6 {
-		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/users?error=Email,+name,+and+password+(6+chars)+are+required", http.StatusSeeOther)
+	if email == "" || fullName == "" {
+		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/users?error=Email+and+full+name+are+required", http.StatusSeeOther)
 		return
 	}
-	hash, err := auth.HashPassword(password)
-	if err != nil {
-		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/users?error=Password+error", http.StatusSeeOther)
-		return
+	var hash string
+	if password != "" {
+		if len(password) < 6 {
+			http.Redirect(w, r, "/a/"+acc.Slug+"/panel/users?error=Password+must+be+at+least+6+characters+(or+leave+blank+for+Google+Sign-In)", http.StatusSeeOther)
+			return
+		}
+		var err error
+		hash, err = auth.HashPassword(password)
+		if err != nil {
+			http.Redirect(w, r, "/a/"+acc.Slug+"/panel/users?error=Password+error", http.StatusSeeOther)
+			return
+		}
 	}
 
 	allWH := r.FormValue("all_warehouses") == "1" || r.FormValue("all_warehouses") == "on"
@@ -720,6 +728,7 @@ func (s *Server) handleSettingsPage(w http.ResponseWriter, r *http.Request) {
 		"AllWarehouses": warehouses,
 		"UserGroups":    groups,
 		"PWAURL":        s.Config.AppBaseURL + "/a/" + acc.Slug + "/pwa",
+		"GoogleEnabled": s.Config.GoogleAuthEnabled(),
 	}))
 }
 
@@ -733,6 +742,19 @@ func (s *Server) handleSettingsUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = s.Store.UpdateAccount(r.Context(), acc.ID, name, currency)
 	http.Redirect(w, r, "/a/"+acc.Slug+"/panel/settings?flash=Settings+saved", http.StatusSeeOther)
+}
+
+func (s *Server) handleSettingsAuthPolicyUpdate(w http.ResponseWriter, r *http.Request) {
+	acc := auth.CurrentAccount(r.Context())
+	allowGoogle := r.FormValue("allow_google_auth") == "1" || r.FormValue("allow_google_auth") == "on"
+	googleDomain := strings.TrimSpace(r.FormValue("google_allowed_domain"))
+	requireMFAAdmins := r.FormValue("require_mfa_admins") == "1" || r.FormValue("require_mfa_admins") == "on"
+
+	if err := s.Store.UpdateAccountAuthPolicy(r.Context(), acc.ID, allowGoogle, googleDomain, requireMFAAdmins); err != nil {
+		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/settings?error="+url.QueryEscape("Failed to update authentication policy"), http.StatusSeeOther)
+		return
+	}
+	http.Redirect(w, r, "/a/"+acc.Slug+"/panel/settings?flash="+url.QueryEscape("Authentication & security policy saved"), http.StatusSeeOther)
 }
 
 func strconvInt64(v int64) string {

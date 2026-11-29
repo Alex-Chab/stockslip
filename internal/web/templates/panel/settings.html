@@ -3,6 +3,7 @@
 {{$warehouses := index .Data "AllWarehouses"}}
 {{$groups := index .Data "UserGroups"}}
 {{$pwaURL := index .Data "PWAURL"}}
+{{$googleEnabled := index .Data "GoogleEnabled"}}
 
 <div class="page-header">
   <h1>Account Settings</h1>
@@ -46,6 +47,45 @@
     <div class="mono" style="background:#f1f5f9; padding:10px; border-radius:8px; word-break:break-all; margin-bottom:12px;">{{$pwaURL}}</div>
     <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary btn-block">Open PWA Scanner</a>
   </div>
+</div>
+
+<div class="card" style="margin-top:20px;">
+  <div class="card-header">
+    <div>
+      <h3 style="margin:0;">Authentication &amp; Security Policy</h3>
+      <p class="text-muted" style="margin:4px 0 0; font-size:13px;">Control Google Sign-In access and Admin MFA enforcement for <strong>{{.Account.Name}}</strong>.</p>
+    </div>
+    <a href="/account/security" class="btn btn-secondary btn-sm">My Personal Passkeys &amp; TOTP &rarr;</a>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/settings/auth-policy">
+    <div style="display:flex; flex-direction:column; gap:14px; max-width:680px;">
+      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+        <input type="checkbox" name="allow_google_auth" value="1" {{if .Account.AllowGoogleAuth}}checked="checked"{{end}} style="width:auto; margin-top:3px;" />
+        <span>
+          <strong>Allow Google Sign-In</strong>
+          {{if not $googleEnabled}}<span class="badge badge-draft" style="margin-left:6px;">Server not configured</span>{{end}}
+          <div class="text-muted" style="font-size:12px;">Allow members of this tenant to authenticate using Google OAuth/OIDC.</div>
+        </span>
+      </label>
+
+      <div class="form-group" style="margin:0;">
+        <label for="google_allowed_domain">Restrict Google Sign-In to Workspace Domain (optional)</label>
+        <input id="google_allowed_domain" type="text" name="google_allowed_domain" value="{{.Account.GoogleAllowedDomain}}" placeholder="e.g. acme.com (leave blank for any Google account)" class="mono" />
+      </div>
+
+      <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; margin:0;">
+        <input type="checkbox" name="require_mfa_admins" value="1" {{if .Account.RequireMFAAdmins}}checked="checked"{{end}} style="width:auto; margin-top:3px;" />
+        <span>
+          <strong>Require MFA (TOTP or Passkey) for Tenant Admins / Account Owners</strong>
+          <div class="text-muted" style="font-size:12px;">When enabled, tenant Admins must verify their session with an Authenticator App (TOTP) or a Passkey before accessing this tenant. Standard warehouse operators are not affected.</div>
+        </span>
+      </label>
+
+      <div>
+        <button type="submit" class="btn btn-primary">Save Authentication Policy</button>
+      </div>
+    </div>
+  </form>
 </div>
 
 <div id="api-keys-card"

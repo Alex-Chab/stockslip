@@ -18,17 +18,79 @@ type User struct {
 	CreatedAt    time.Time
 }
 
+func (u *User) HasPassword() bool {
+	return u != nil && u.PasswordHash != ""
+}
+
+type SessionInfo struct {
+	Token         string
+	UserID        int64
+	AuthMethod    string
+	MFAVerifiedAt *time.Time
+	ExpiresAt     time.Time
+}
+
+func (s *SessionInfo) IsMFAVerified() bool {
+	return s != nil && s.MFAVerifiedAt != nil
+}
+
+type UserIdentity struct {
+	ID             int64
+	UserID         int64
+	Provider       string
+	ProviderUserID string
+	Email          string
+	HostedDomain   string
+	CreatedAt      time.Time
+}
+
+type UserPasskey struct {
+	ID              int64
+	UserID          int64
+	CredentialID    []byte
+	PublicKey       []byte
+	AttestationType string
+	AAGUID          []byte
+	SignCount       uint32
+	Transports      []string
+	BackupEligible  bool
+	BackupState     bool
+	Name            string
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+}
+
+type UserTOTP struct {
+	UserID          int64
+	SecretEncrypted string
+	Enabled         bool
+	VerifiedAt      *time.Time
+	LastUsedStep    int64
+	CreatedAt       time.Time
+}
+
+type MFAChallenge struct {
+	Token      string
+	UserID     int64
+	AuthMethod string
+	NextURL    string
+	ExpiresAt  time.Time
+}
+
 type Account struct {
-	ID            int64
-	Slug          string
-	Name          string
-	Currency      string
-	Plan          string
-	Role          string // "admin" or "standard"
-	AllWarehouses bool   // true for admins with access to all tenant warehouses
-	WarehouseID   int64  // single linked warehouse ID for standard users
-	UserGroupID   int64  // single linked user group ID for standard users
-	CreatedAt     time.Time
+	ID                  int64
+	Slug                string
+	Name                string
+	Currency            string
+	Plan                string
+	Role                string // "admin" or "standard"
+	AllWarehouses       bool   // true for admins with access to all tenant warehouses
+	WarehouseID         int64  // single linked warehouse ID for standard users
+	UserGroupID         int64  // single linked user group ID for standard users
+	AllowGoogleAuth     bool
+	GoogleAllowedDomain string
+	RequireMFAAdmins    bool
+	CreatedAt           time.Time
 }
 
 func (a *Account) IsAdmin() bool {
@@ -118,6 +180,9 @@ type AccountMember struct {
 	WarehouseName string
 	WarehouseIDs  []int64
 	Warehouses    []Warehouse
+	HasGoogle     bool
+	PasskeyCount  int
+	TOTPEnabled   bool
 	UserGroupID   int64
 	UserGroupName string
 }

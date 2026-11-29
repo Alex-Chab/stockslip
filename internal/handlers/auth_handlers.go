@@ -3,7 +3,6 @@ package handlers
 import (
 	"net/http"
 	"strings"
-	"time"
 
 	"inventory-saas/internal/auth"
 )
@@ -23,47 +22,57 @@ func (s *Server) handleLoginForm(w http.ResponseWriter, r *http.Request) {
 	}
 	s.renderPage(w, "base.html", "auth/login.html", PageData{
 		Title: "Sign In — StockSlip SaaS",
-		Data:  map[string]string{"Next": r.URL.Query().Get("next")},
+		Flash: r.URL.Query().Get("flash"),
+		Error: r.URL.Query().Get("error"),
+		Data: map[string]any{
+			"Next":          sanitizeNextURL(r.URL.Query().Get("next")),
+			"Email":         "",
+			"GoogleEnabled": s.Config.GoogleAuthEnabled(),
+		},
 	})
 }
 
 func (s *Server) handleLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.FormValue("email"))
 	password := r.FormValue("password")
-	nextURL := r.FormValue("next")
+	nextURL := sanitizeNextURL(r.FormValue("next"))
 
 	user, err := s.Store.GetUserByEmail(r.Context(), email)
 	if err != nil || user == nil || !auth.CheckPassword(user.PasswordHash, password) {
 		s.renderPage(w, "base.html", "auth/login.html", PageData{
 			Title: "Sign In — StockSlip SaaS",
 			Error: "Invalid email or password.",
-			Data:  map[string]string{"Email": email, "Next": nextURL},
+			Data: map[string]any{
+				"Email":         email,
+				"Next":          nextURL,
+				"GoogleEnabled": s.Config.GoogleAuthEnabled(),
+			},
 		})
 		return
 	}
 
-	token, err := auth.GenerateToken()
-	if err != nil {
-		http.Error(w, "Session error", http.StatusInternalServerError)
+	// If TOTP is enabled on this account, require 6-digit code or recovery code before issuing session
+	if totpRec, _ := s.Store.GetUserTOTP(r.Context(), user.ID); totpRec != nil && totpRec.Enabled {
+		s.startMFAChallenge(w, r, user, "password", nextURL)
 		return
 	}
-	expires := time.Now().Add(14 * 24 * time.Hour)
-	if err := s.Store.CreateSession(r.Context(), token, user.ID, expires); err != nil {
-		http.Error(w, "Session error", http.StatusInternalServerError)
-		return
-	}
-	auth.SetSessionCookie(w, token, expires)
 
-	if strings.HasPrefix(nextURL, "/") && !strings.HasPrefix(nextURL, "//") {
-		http.Redirect(w, r, nextURL, http.StatusSeeOther)
+	if err := s.issueUserSession(w, r, user, "password", false); err != nil {
+		http.Error(w, "Session error", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/accounts", http.StatusSeeOther)
+
+	http.Redirect(w, r, s.postLoginRedirect(r.Context(), user.ID, nextURL), http.StatusSeeOther)
 }
 
 func (s *Server) handleSignupForm(w http.ResponseWriter, r *http.Request) {
 	s.renderPage(w, "base.html", "auth/signup.html", PageData{
 		Title: "Create Inventory Account — StockSlip SaaS",
+		Flash: r.URL.Query().Get("flash"),
+		Error: r.URL.Query().Get("error"),
+		Data: map[string]any{
+			"GoogleEnabled": s.Config.GoogleAuthEnabled(),
+		},
 	})
 }
 
@@ -82,6 +91,7 @@ func (s *Server) handleSignupSubmit(w http.ResponseWriter, r *http.Request) {
 		s.renderPage(w, "base.html", "auth/signup.html", PageData{
 			Title: "Create Inventory Account — StockSlip SaaS",
 			Error: "Please fill in all fields (password must be at least 6 characters).",
+			Data:  map[string]any{"GoogleEnabled": s.Config.GoogleAuthEnabled()},
 		})
 		return
 	}
@@ -101,14 +111,12 @@ func (s *Server) handleSignupSubmit(w http.ResponseWriter, r *http.Request) {
 		s.renderPage(w, "base.html", "auth/signup.html", PageData{
 			Title: "Create Inventory Account — StockSlip SaaS",
 			Error: "Could not create account (email or account slug may already be in use).",
+			Data:  map[string]any{"GoogleEnabled": s.Config.GoogleAuthEnabled()},
 		})
 		return
 	}
 
-	token, _ := auth.GenerateToken()
-	expires := time.Now().Add(14 * 24 * time.Hour)
-	_ = s.Store.CreateSession(r.Context(), token, user.ID, expires)
-	auth.SetSessionCookie(w, token, expires)
+	_ = s.issueUserSession(w, r, user, "password", false)
 
 	http.Redirect(w, r, "/a/"+acc.Slug+"/panel", http.StatusSeeOther)
 }
@@ -117,7 +125,7 @@ func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(auth.SessionCookieName); err == nil && c.Value != "" {
 		_ = s.Store.DeleteSession(r.Context(), c.Value)
 	}
-	auth.ClearSessionCookie(w)
+	auth.ClearSessionCookie(w, s.Config.IsHTTPS())
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -134,11 +142,19 @@ func (s *Server) handleAccountsList(w http.ResponseWriter, r *http.Request) {
 		Accounts: accounts,
 		Flash:    r.URL.Query().Get("flash"),
 		Error:    r.URL.Query().Get("error"),
+		Data: map[string]any{
+			"Welcome": r.URL.Query().Get("welcome") == "1" || len(accounts) == 0,
+		},
 	})
 }
 
 func (s *Server) handleCreateAccount(w http.ResponseWriter, r *http.Request) {
 	user := auth.CurrentUser(r.Context())
+	existing, _ := s.Store.ListAccountsForUser(r.Context(), user.ID)
+	if len(existing) > 0 {
+		http.Redirect(w, r, "/accounts?error=Your+user+already+belongs+to+an+inventory+account", http.StatusSeeOther)
+		return
+	}
 	name := strings.TrimSpace(r.FormValue("name"))
 	slugInput := strings.TrimSpace(r.FormValue("slug"))
 	currency := strings.ToUpper(strings.TrimSpace(r.FormValue("currency")))

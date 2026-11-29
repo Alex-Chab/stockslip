@@ -71,8 +71,16 @@ func NewServer(store *db.Store, cfg config.Config) *Server {
 			}
 			return "Standard User"
 		},
-		"formatDate": func(t time.Time) string {
-			return t.Format("2006-01-02 15:04")
+		"formatDate": func(v any) string {
+			switch t := v.(type) {
+			case time.Time:
+				return t.Format("2006-01-02 15:04")
+			case *time.Time:
+				if t != nil {
+					return t.Format("2006-01-02 15:04")
+				}
+			}
+			return ""
 		},
 		"upper": strings.ToUpper,
 	}
@@ -122,11 +130,29 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /{$}", s.handleLanding)
 	mux.HandleFunc("GET /login", s.handleLoginForm)
 	mux.HandleFunc("POST /login", s.handleLoginSubmit)
+	mux.HandleFunc("GET /login/mfa", s.handleLoginMFAForm)
+	mux.HandleFunc("POST /login/mfa", s.handleLoginMFASubmit)
+	mux.HandleFunc("GET /auth/google/start", s.handleGoogleAuthStart)
+	mux.HandleFunc("GET /auth/google/callback", s.handleGoogleAuthCallback)
+	mux.HandleFunc("POST /auth/passkey/login/begin", s.handlePasskeyLoginBegin)
+	mux.HandleFunc("POST /auth/passkey/login/finish", s.handlePasskeyLoginFinish)
 	mux.HandleFunc("GET /signup", s.handleSignupForm)
 	mux.HandleFunc("POST /signup", s.handleSignupSubmit)
 	mux.HandleFunc("POST /logout", s.handleLogout)
 	mux.HandleFunc("GET /accounts", auth.RequireAuth(s.handleAccountsList))
 	mux.HandleFunc("POST /accounts", auth.RequireAuth(s.handleCreateAccount))
+
+	// User Security & Sign-In Methods (Google, Passkeys, TOTP, Password)
+	mux.HandleFunc("GET /account/security", auth.RequireAuth(s.handleSecurityPage))
+	mux.HandleFunc("POST /account/security/google/unlink", auth.RequireAuth(s.handleGoogleUnlink))
+	mux.HandleFunc("POST /account/security/passkeys/register/begin", auth.RequireAuth(s.handlePasskeyRegisterBegin))
+	mux.HandleFunc("POST /account/security/passkeys/register/finish", auth.RequireAuth(s.handlePasskeyRegisterFinish))
+	mux.HandleFunc("POST /account/security/passkeys/{id}/delete", auth.RequireAuth(s.handlePasskeyDelete))
+	mux.HandleFunc("POST /account/security/totp/setup", auth.RequireAuth(s.handleTOTPSetupStart))
+	mux.HandleFunc("POST /account/security/totp/verify", auth.RequireAuth(s.handleTOTPSetupVerify))
+	mux.HandleFunc("POST /account/security/totp/step-up", auth.RequireAuth(s.handleTOTPStepUpVerify))
+	mux.HandleFunc("POST /account/security/totp/disable", auth.RequireAuth(s.handleTOTPDisable))
+	mux.HandleFunc("POST /account/security/password", auth.RequireAuth(s.handlePasswordUpdate))
 
 	// Tenant Control Panel
 	reqAcc := func(h http.HandlerFunc) http.HandlerFunc {
@@ -157,6 +183,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /a/{slug}/panel/users", reqAdmin(s.handleUsersPage))
 	mux.HandleFunc("POST /a/{slug}/panel/users", reqAdmin(s.handleUserCreate))
 	mux.HandleFunc("POST /a/{slug}/panel/users/{userId}/update", reqAdmin(s.handleUserUpdate))
+	mux.HandleFunc("POST /a/{slug}/panel/users/{userId}/reset-totp", reqAdmin(s.handleAdminResetUserTOTP))
 	mux.HandleFunc("POST /a/{slug}/panel/users/{userId}/delete", reqAdmin(s.handleUserDelete))
 
 	mux.HandleFunc("GET /a/{slug}/panel/user-groups", reqAdmin(s.handleUserGroupsPage))
@@ -184,6 +211,7 @@ func (s *Server) Routes() http.Handler {
 	// Settings
 	mux.HandleFunc("GET /a/{slug}/panel/settings", reqAdmin(s.handleSettingsPage))
 	mux.HandleFunc("POST /a/{slug}/panel/settings", reqAdmin(s.handleSettingsUpdate))
+	mux.HandleFunc("POST /a/{slug}/panel/settings/auth-policy", reqAdmin(s.handleSettingsAuthPolicyUpdate))
 	mux.HandleFunc("POST /a/{slug}/panel/settings/operators", reqAdmin(s.handleUserCreate))
 	s.registerAPIKeyPanelRoutes(mux, reqAdmin)
 

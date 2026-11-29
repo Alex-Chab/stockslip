@@ -1,0 +1,190 @@
+{{define "content"}}
+{{$googleEnabled := index .Data "GoogleEnabled"}}
+{{$googleID := index .Data "GoogleIdentity"}}
+{{$passkeys := index .Data "Passkeys"}}
+{{$totp := index .Data "TOTP"}}
+{{$pendingTOTP := index .Data "PendingTOTP"}}
+{{$manualSecret := index .Data "ManualSecret"}}
+{{$qrDataURI := index .Data "QRDataURI"}}
+{{$recoveryCodes := index .Data "RecoveryCodes"}}
+{{$unusedRecovery := index .Data "UnusedRecovery"}}
+{{$sess := index .Data "Session"}}
+{{$mfaBanner := index .Data "MFARequiredBanner"}}
+{{$mfaTenant := index .Data "MFARequiredTenant"}}
+{{$next := index .Data "Next"}}
+{{$hasPassword := index .Data "HasPassword"}}
+
+<div class="page-header">
+  <div>
+    <h1>Account Security &amp; Sign-In Methods</h1>
+    <p class="text-muted" style="margin:4px 0 0; font-size:14px;">
+      Manage Google Sign-In, Passkeys (WebAuthn), and Authenticator App (TOTP) 2FA for <span class="mono">{{.User.Email}}</span>.
+    </p>
+  </div>
+  <a href="/accounts" class="btn btn-secondary">&larr; My Accounts</a>
+</div>
+
+{{if $mfaBanner}}
+<div class="alert alert-warning" style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:14px 16px; border-radius:10px; margin-bottom:20px;">
+  <strong>Admin MFA Required{{if $mfaTenant}} for {{$mfaTenant}}{{end}}:</strong>
+  This tenant requires two-factor authentication (TOTP or a Passkey) for tenant admins.
+  {{if and $totp $totp.Enabled}}
+    Verify your current session with a 6-digit TOTP code below to continue.
+    <form method="post" action="/account/security/totp/step-up" style="display:flex; gap:8px; margin-top:10px; max-width:420px; align-items:center;">
+      <input type="hidden" name="next" value="{{$next}}" />
+      <input type="text" name="code" required="required" autocomplete="one-time-code" placeholder="6-digit code or recovery code" class="mono" />
+      <button type="submit" class="btn btn-primary btn-sm">Verify &amp; Continue</button>
+    </form>
+  {{else}}
+    Enroll a <strong>Passkey</strong> or enable <strong>Authenticator App (TOTP)</strong> below to continue.
+  {{end}}
+</div>
+{{end}}
+
+{{if $recoveryCodes}}
+<div class="card" style="border-color:#16a34a; background:#f0fdf4; margin-bottom:20px;">
+  <h3 style="margin-top:0; color:#166534;">Save Your Single-Use Recovery Codes</h3>
+  <p style="font-size:13px; color:#166534;">Store these codes in a safe place. Each code can be used once if you lose access to your authenticator app.</p>
+  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:8px; margin:12px 0;">
+    {{range $recoveryCodes}}
+    <div class="mono" style="background:#ffffff; border:1px solid #bbf7d0; padding:8px 10px; border-radius:6px; text-align:center; font-weight:600;">{{.}}</div>
+    {{end}}
+  </div>
+  {{if $next}}
+  <a href="{{$next}}" class="btn btn-primary btn-sm">Continue to Tenant &rarr;</a>
+  {{end}}
+</div>
+{{end}}
+
+<div class="grid-3">
+  <!-- 1. Google Sign-In -->
+  <div class="card">
+    <h3 style="margin-top:0;">Google Sign-In</h3>
+    {{if $googleID}}
+      <p style="font-size:13px;">
+        <span class="badge badge-ok">Linked</span>
+        <span class="mono" style="margin-left:6px;">{{$googleID.Email}}</span>
+      </p>
+      {{if $googleID.HostedDomain}}
+      <p class="text-muted" style="font-size:12px;">Google Workspace domain: <span class="mono">{{$googleID.HostedDomain}}</span></p>
+      {{end}}
+      <form method="post" action="/account/security/google/unlink" onsubmit="return confirm('Unlink your Google account?');">
+        <button type="submit" class="btn btn-secondary btn-sm">Unlink Google</button>
+      </form>
+    {{else if $googleEnabled}}
+      <p class="text-muted" style="font-size:13px;">Link your Google account for one-click sign-in across your tenant workspaces.</p>
+      <a href="/auth/google/start?mode=link" class="btn btn-primary btn-sm">Link Google Account</a>
+    {{else}}
+      <p class="text-muted" style="font-size:13px;">Google Sign-In is not configured on this server. Set <span class="mono">GOOGLE_CLIENT_ID</span> and <span class="mono">GOOGLE_CLIENT_SECRET</span> to enable.</p>
+    {{end}}
+  </div>
+
+  <!-- 2. Passkeys (WebAuthn) -->
+  <div class="card">
+    <h3 style="margin-top:0;">Passkeys (WebAuthn)</h3>
+    <p class="text-muted" style="font-size:13px;">Sign in passwordlessly with Face ID, Touch ID, Windows Hello, or a hardware security key. Satisfies Admin MFA.</p>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input id="new-passkey-name" type="text" placeholder="Device label (e.g. MacBook Touch ID)" style="flex:1;" />
+      <button type="button" class="btn btn-primary btn-sm" onclick="stockslipPasskeyRegister('new-passkey-name', 'passkey-reg-status', '{{$next}}')">Add Passkey</button>
+    </div>
+    <div id="passkey-reg-status" hidden="hidden"></div>
+
+    {{if $passkeys}}
+    <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+      {{range $passkeys}}
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+        <div>
+          <div style="font-weight:600; font-size:13px;">{{.Name}}</div>
+          <div class="text-muted" style="font-size:11px;">Added {{formatDate .CreatedAt}}{{if .LastUsedAt}} &middot; Last used {{formatDate .LastUsedAt}}{{end}}</div>
+        </div>
+        <form method="post" action="/account/security/passkeys/{{.ID}}/delete" style="margin:0;" onsubmit="return confirm('Remove this passkey?');">
+          <button type="submit" class="btn btn-sm btn-secondary">Remove</button>
+        </form>
+      </div>
+      {{end}}
+    </div>
+    {{else}}
+    <p class="text-muted" style="font-size:12px; margin-top:8px;">No passkeys registered yet.</p>
+    {{end}}
+  </div>
+
+  <!-- 3. TOTP Authenticator App -->
+  <div class="card">
+    <h3 style="margin-top:0;">Authenticator App (TOTP)</h3>
+    {{if and $totp $totp.Enabled}}
+      <p style="font-size:13px;">
+        <span class="badge badge-ok">Enabled</span>
+        <span class="text-muted" style="margin-left:6px; font-size:12px;">{{$unusedRecovery}} recovery codes remaining</span>
+      </p>
+      <p class="text-muted" style="font-size:13px;">Your account requires a 6-digit code from your authenticator app on password or Google sign-in.</p>
+      <form method="post" action="/account/security/totp/disable" onsubmit="return confirm('Disable TOTP two-factor authentication?');">
+        <button type="submit" class="btn btn-secondary btn-sm">Disable TOTP</button>
+      </form>
+    {{else if $pendingTOTP}}
+      <p style="font-size:13px;">Scan this QR code with Google Authenticator, 1Password, or Authy, then enter the 6-digit code below:</p>
+      {{if $qrDataURI}}
+      <div style="text-align:center; margin:10px 0;">
+        <img src="{{$qrDataURI}}" alt="TOTP QR Code" width="180" height="180" style="border:1px solid #e2e8f0; border-radius:8px; padding:6px; background:#fff;" />
+      </div>
+      {{end}}
+      <div class="mono" style="background:#f1f5f9; padding:8px 10px; border-radius:6px; font-size:12px; text-align:center; margin-bottom:12px; word-break:break-all;">{{$manualSecret}}</div>
+      <form method="post" action="/account/security/totp/verify">
+        <input type="hidden" name="next" value="{{$next}}" />
+        <div class="form-group">
+          <label for="totp-code">6-Digit Verification Code</label>
+          <input id="totp-code" type="text" name="code" required="required" autocomplete="one-time-code" inputmode="numeric" placeholder="123456" class="mono" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm btn-block">Verify &amp; Enable TOTP</button>
+      </form>
+    {{else}}
+      <p class="text-muted" style="font-size:13px;">Protect your account with time-based one-time passwords (Google Authenticator, 1Password, Authy). Satisfies Admin MFA.</p>
+      <form method="post" action="/account/security/totp/setup">
+        <input type="hidden" name="next" value="{{$next}}" />
+        <button type="submit" class="btn btn-primary btn-sm">Set Up Authenticator App</button>
+      </form>
+    {{end}}
+  </div>
+</div>
+
+<!-- Password Management & Current Session -->
+<div class="grid-2" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:16px;">
+  <div class="card">
+    <h3 style="margin-top:0;">{{if $hasPassword}}Change Password{{else}}Set a Password{{end}}</h3>
+    {{if not $hasPassword}}
+    <p class="text-muted" style="font-size:13px;">Your account currently uses passwordless sign-in (Google / Passkey). You can optionally add a backup password.</p>
+    {{end}}
+    <form method="post" action="/account/security/password">
+      {{if $hasPassword}}
+      <div class="form-group">
+        <label for="current_password">Current Password</label>
+        <input id="current_password" type="password" name="current_password" required="required" />
+      </div>
+      {{end}}
+      <div class="form-group">
+        <label for="new_password">New Password (min 6 chars)</label>
+        <input id="new_password" type="password" name="new_password" minlength="6" required="required" />
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">{{if $hasPassword}}Update Password{{else}}Set Password{{end}}</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Current Session</h3>
+    {{if $sess}}
+    <p style="font-size:13px; margin:0 0 8px;">Sign-in method: <span class="badge badge-submitted">{{$sess.AuthMethod}}</span></p>
+    <p style="font-size:13px; margin:0 0 8px;">
+      MFA status:
+      {{if $sess.IsMFAVerified}}
+        <span class="badge badge-ok">Verified</span>
+      {{else}}
+        <span class="badge badge-draft">Not verified this session</span>
+      {{end}}
+    </p>
+    <p class="text-muted" style="font-size:12px; margin:0;">Session expires {{formatDate $sess.ExpiresAt}}.</p>
+    {{end}}
+  </div>
+</div>
+
+<script src="/static/js/passkey.js?v=1"></script>
+{{end}}

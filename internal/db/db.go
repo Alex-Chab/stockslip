@@ -452,7 +452,9 @@ func (s *Store) GetUserBySession(ctx context.Context, token string) (*models.Use
 
 func (s *Store) ListAccountsForUser(ctx context.Context, userID int64) ([]models.Account, error) {
 	rows, err := s.Pool.Query(ctx, `
-		SELECT a.id, a.slug, a.name, a.currency, a.plan, m.role, m.all_warehouses, COALESCE(m.warehouse_id, 0), COALESCE(m.user_group_id, 0), a.created_at
+		SELECT a.id, a.slug, a.name, a.currency, a.plan, m.role, m.all_warehouses,
+		       COALESCE(m.warehouse_id, 0), COALESCE(m.user_group_id, 0),
+		       a.allow_google_auth, a.google_allowed_domain, a.require_mfa_admins, a.created_at
 		FROM accounts a
 		JOIN account_members m ON m.account_id = a.id
 		WHERE m.user_id = $1
@@ -466,7 +468,8 @@ func (s *Store) ListAccountsForUser(ctx context.Context, userID int64) ([]models
 	var list []models.Account
 	for rows.Next() {
 		var a models.Account
-		if err := rows.Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.Role, &a.AllWarehouses, &a.WarehouseID, &a.UserGroupID, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.Role, &a.AllWarehouses,
+			&a.WarehouseID, &a.UserGroupID, &a.AllowGoogleAuth, &a.GoogleAllowedDomain, &a.RequireMFAAdmins, &a.CreatedAt); err != nil {
 			return nil, err
 		}
 		list = append(list, a)
@@ -477,11 +480,14 @@ func (s *Store) ListAccountsForUser(ctx context.Context, userID int64) ([]models
 func (s *Store) GetAccountForUser(ctx context.Context, slug string, userID int64) (*models.Account, error) {
 	var a models.Account
 	err := s.Pool.QueryRow(ctx, `
-		SELECT a.id, a.slug, a.name, a.currency, a.plan, m.role, m.all_warehouses, COALESCE(m.warehouse_id, 0), COALESCE(m.user_group_id, 0), a.created_at
+		SELECT a.id, a.slug, a.name, a.currency, a.plan, m.role, m.all_warehouses,
+		       COALESCE(m.warehouse_id, 0), COALESCE(m.user_group_id, 0),
+		       a.allow_google_auth, a.google_allowed_domain, a.require_mfa_admins, a.created_at
 		FROM accounts a
 		JOIN account_members m ON m.account_id = a.id
 		WHERE a.slug = $1 AND m.user_id = $2
-	`, slug, userID).Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.Role, &a.AllWarehouses, &a.WarehouseID, &a.UserGroupID, &a.CreatedAt)
+	`, slug, userID).Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.Role, &a.AllWarehouses,
+		&a.WarehouseID, &a.UserGroupID, &a.AllowGoogleAuth, &a.GoogleAllowedDomain, &a.RequireMFAAdmins, &a.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -491,10 +497,10 @@ func (s *Store) GetAccountForUser(ctx context.Context, slug string, userID int64
 func (s *Store) GetAccountBySlug(ctx context.Context, slug string) (*models.Account, error) {
 	var a models.Account
 	err := s.Pool.QueryRow(ctx, `
-		SELECT id, slug, name, currency, plan, created_at
+		SELECT id, slug, name, currency, plan, allow_google_auth, google_allowed_domain, require_mfa_admins, created_at
 		FROM accounts
 		WHERE slug = $1
-	`, slug).Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.CreatedAt)
+	`, slug).Scan(&a.ID, &a.Slug, &a.Name, &a.Currency, &a.Plan, &a.AllowGoogleAuth, &a.GoogleAllowedDomain, &a.RequireMFAAdmins, &a.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -889,7 +895,10 @@ func (s *Store) ListAccountMembers(ctx context.Context, accountID int64) ([]mode
 	rows, err := s.Pool.Query(ctx, `
 		SELECT u.id, u.email, u.full_name, m.role, m.all_warehouses,
 		       COALESCE(m.warehouse_id, 0), COALESCE(w.name, ''),
-		       COALESCE(m.user_group_id, 0), COALESCE(g.name, '')
+		       COALESCE(m.user_group_id, 0), COALESCE(g.name, ''),
+		       EXISTS(SELECT 1 FROM user_identities ui WHERE ui.user_id = u.id AND ui.provider = 'google'),
+		       COALESCE((SELECT COUNT(*)::int FROM user_passkeys up WHERE up.user_id = u.id), 0),
+		       COALESCE((SELECT ut.enabled FROM user_totp ut WHERE ut.user_id = u.id), FALSE)
 		FROM account_members m
 		JOIN users u ON u.id = m.user_id
 		LEFT JOIN warehouses w ON w.id = m.warehouse_id
@@ -906,7 +915,9 @@ func (s *Store) ListAccountMembers(ctx context.Context, accountID int64) ([]mode
 	idxByUser := map[int64]int{}
 	for rows.Next() {
 		var m models.AccountMember
-		if err := rows.Scan(&m.UserID, &m.Email, &m.FullName, &m.Role, &m.AllWarehouses, &m.WarehouseID, &m.WarehouseName, &m.UserGroupID, &m.UserGroupName); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Email, &m.FullName, &m.Role, &m.AllWarehouses,
+			&m.WarehouseID, &m.WarehouseName, &m.UserGroupID, &m.UserGroupName,
+			&m.HasGoogle, &m.PasskeyCount, &m.TOTPEnabled); err != nil {
 			return nil, err
 		}
 		if m.Role == "owner" {

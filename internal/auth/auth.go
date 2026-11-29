@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/bcrypt"
@@ -18,6 +20,7 @@ type ctxKey string
 
 const (
 	userCtxKey       ctxKey = "user"
+	sessionCtxKey    ctxKey = "session"
 	accountCtxKey    ctxKey = "account"
 	warehousesCtxKey ctxKey = "warehouses"
 	permsCtxKey      ctxKey = "scanner_perms"
@@ -29,6 +32,9 @@ func HashPassword(plain string) (string, error) {
 }
 
 func CheckPassword(hash, plain string) bool {
+	if hash == "" || plain == "" {
+		return false
+	}
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(plain)) == nil
 }
 
@@ -40,24 +46,28 @@ func GenerateToken() (string, error) {
 	return hex.EncodeToString(buf), nil
 }
 
-func SetSessionCookie(w http.ResponseWriter, token string, expires time.Time) {
+func SetSessionCookie(w http.ResponseWriter, token string, expires time.Time, secure ...bool) {
+	isSecure := len(secure) > 0 && secure[0]
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    token,
 		Path:     "/",
 		Expires:  expires,
 		HttpOnly: true,
+		Secure:   isSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
-func ClearSessionCookie(w http.ResponseWriter) {
+func ClearSessionCookie(w http.ResponseWriter, secure ...bool) {
+	isSecure := len(secure) > 0 && secure[0]
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
+		Secure:   isSecure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
@@ -65,6 +75,11 @@ func ClearSessionCookie(w http.ResponseWriter) {
 func CurrentUser(ctx context.Context) *models.User {
 	u, _ := ctx.Value(userCtxKey).(*models.User)
 	return u
+}
+
+func CurrentSession(ctx context.Context) *models.SessionInfo {
+	s, _ := ctx.Value(sessionCtxKey).(*models.SessionInfo)
+	return s
 }
 
 func CurrentAccount(ctx context.Context) *models.Account {
@@ -102,13 +117,14 @@ func CurrentScannerPermissions(ctx context.Context) models.ScannerPermissions {
 	return models.FullScannerPermissions()
 }
 
-// Middleware loads the authenticated user if a valid session cookie is present.
+// Middleware loads the authenticated user and session metadata if a valid session cookie is present.
 func LoadSession(store *db.Store, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(SessionCookieName)
 		if err == nil && cookie.Value != "" {
-			if user, err := store.GetUserBySession(r.Context(), cookie.Value); err == nil && user != nil {
+			if user, sess, err := store.GetUserAndSession(r.Context(), cookie.Value); err == nil && user != nil {
 				ctx := context.WithValue(r.Context(), userCtxKey, user)
+				ctx = context.WithValue(ctx, sessionCtxKey, sess)
 				r = r.WithContext(ctx)
 			}
 		}
@@ -120,29 +136,60 @@ func LoadSession(store *db.Store, next http.Handler) http.Handler {
 func RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if CurrentUser(r.Context()) == nil {
-			http.Redirect(w, r, "/login?next="+r.URL.RequestURI(), http.StatusSeeOther)
+			http.Redirect(w, r, "/login?next="+url.QueryEscape(r.URL.RequestURI()), http.StatusSeeOther)
 			return
 		}
 		next(w, r)
 	}
 }
 
-// RequireAccount ensures the user is authenticated, belongs to {slug}, and loads allowed warehouses.
+// RequireAccount ensures the user is authenticated, belongs to {slug}, satisfies tenant auth policies, and loads allowed warehouses.
 func RequireAccount(store *db.Store, next http.HandlerFunc) http.HandlerFunc {
 	return RequireAuth(func(w http.ResponseWriter, r *http.Request) {
 		slug := r.PathValue("slug")
 		user := CurrentUser(r.Context())
+		sess := CurrentSession(r.Context())
 		acc, err := store.GetAccountForUser(r.Context(), slug, user.ID)
 		if err != nil || acc == nil {
 			http.Error(w, "Account not found or access denied", http.StatusForbidden)
 			return
 		}
+
+		// Tenant policy 1: Google Sign-In restriction
+		if sess != nil && (sess.AuthMethod == "google" || sess.AuthMethod == "google+totp") {
+			if !acc.AllowGoogleAuth {
+				http.Redirect(w, r, "/accounts?error="+url.QueryEscape("Google Sign-In is disabled for "+acc.Name+". Please sign in with password or passkey."), http.StatusSeeOther)
+				return
+			}
+			if acc.GoogleAllowedDomain != "" {
+				allowed := strings.ToLower(strings.TrimSpace(acc.GoogleAllowedDomain))
+				id, _ := store.GetUserIdentity(r.Context(), user.ID, "google")
+				emailDomain := ""
+				if parts := strings.SplitN(strings.ToLower(user.Email), "@", 2); len(parts) == 2 {
+					emailDomain = parts[1]
+				}
+				hosted := ""
+				if id != nil {
+					hosted = strings.ToLower(strings.TrimSpace(id.HostedDomain))
+				}
+				if hosted != allowed && emailDomain != allowed {
+					http.Redirect(w, r, "/accounts?error="+url.QueryEscape(acc.Name+" restricts Google Sign-In to @"+allowed+" accounts."), http.StatusSeeOther)
+					return
+				}
+			}
+		}
+
+		// Tenant policy 2: Require MFA (TOTP or Passkey) for tenant admins / owners only
+		if acc.RequireMFAAdmins && acc.IsAdmin() && (sess == nil || !sess.IsMFAVerified()) {
+			nextURI := r.URL.RequestURI()
+			http.Redirect(w, r, "/account/security?mfa_required=1&tenant="+url.QueryEscape(acc.Name)+"&next="+url.QueryEscape(nextURI), http.StatusSeeOther)
+			return
+		}
+
 		whs, _ := store.ListAllowedWarehouses(r.Context(), acc.ID, user.ID)
 		perms := models.FullScannerPermissions()
-		if !acc.IsAdmin() {
-			if p, err := store.GetScannerPermissionsForUser(r.Context(), acc.ID, user.ID); err == nil {
-				perms = p
-			}
+		if p, err := store.GetScannerPermissionsForUser(r.Context(), acc.ID, user.ID); err == nil {
+			perms = p
 		}
 		ctx := context.WithValue(r.Context(), accountCtxKey, acc)
 		ctx = context.WithValue(ctx, warehousesCtxKey, whs)
