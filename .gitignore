@@ -21,6 +21,11 @@ Thumbs.db
 # Generated local graph cache
 graphify-out/
 
+# Local connector runtime config, state & binaries
+connectors/*/config.json
+connectors/*/state.json
+connectors/ivend/stockslip-ivend
+
 # Machine-specific settings and production server login
 .claude/settings.json
 .claude/settings.local.json
