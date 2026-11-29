@@ -1,0 +1,36 @@
+{{range .Products}}
+<tr>
+  <td class="mono"><strong>{{.ProductID}}</strong></td>
+  <td class="mono">{{.Barcode}}</td>
+  <td>
+    <div><strong>{{.Name}}</strong></div>
+    <div class="text-muted" style="font-size:12px;">
+      {{.Category}} &middot; {{.Unit}}
+      {{if or .Size .Color}}
+      <span class="variant-chips">
+        {{if .Color}}<span class="variant-chip">{{.Color}}</span>{{end}}
+        {{if .Size}}<span class="variant-chip">Size {{.Size}}</span>{{end}}
+      </span>
+      {{end}}
+    </div>
+  </td>
+  <td class="text-right">{{money $.Account.Currency .CostPrice}}</td>
+  <td class="text-right"><strong>{{money $.Account.Currency .SellPrice}}</strong></td>
+  <td class="text-right">
+    {{if le .StockQty .MinStock}}
+      <span class="badge badge-low">{{.StockQty}}</span>
+    {{else}}
+      <span class="badge badge-ok">{{.StockQty}}</span>
+    {{end}}
+  </td>
+  {{if $.Account.IsAdmin}}
+  <td class="text-right">
+    <form method="post" action="/a/{{$.Account.Slug}}/panel/products/{{.ID}}/delete" style="display:inline;" onsubmit="return confirm('Delete this product?');">
+      <button type="submit" class="btn btn-sm btn-secondary">Delete</button>
+    </form>
+  </td>
+  {{end}}
+</tr>
+{{else}}
+<tr><td colspan="7" class="text-muted">No matching products.</td></tr>
+{{end}}

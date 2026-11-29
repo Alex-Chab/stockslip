@@ -1,0 +1,94 @@
+{{define "content"}}
+{{$counts := index .Data "Counts"}}
+
+<div class="page-header">
+  <div>
+    <h1>Inventory Counting</h1>
+    <div class="text-muted" style="font-size:13px; margin-top:4px;">Scope: <strong>{{.ActiveWarehouseName}}</strong></div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    {{if and .Account.IsAdmin (gt (len .Warehouses) 1)}}
+    <form method="get" action="/a/{{.Account.Slug}}/panel/counts" style="margin:0;">
+      <select name="wh" onchange="this.form.submit()" aria-label="Filter by warehouse" style="width:auto; padding:8px 10px;">
+        <option value="0" {{if eq .ActiveWarehouseID 0}}selected="selected"{{end}}>All Allowed Warehouses</option>
+        {{range .Warehouses}}
+        <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+    </form>
+    {{end}}
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary">Count in PWA Scanner</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Start New Inventory Count Session</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/counts">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Warehouse *</label>
+        <select name="warehouse_id" required="required">
+          {{range .Warehouses}}
+          <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Zone / Aisle *</label>
+        <input type="text" name="location" required="required" placeholder="Aisle B / Cold Storage" />
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <input type="text" name="notes" placeholder="Monthly cycle count" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Start Count Session</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Count Sessions</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Count #</th>
+          <th>Warehouse</th>
+          <th>Status</th>
+          <th>Zone / Location</th>
+          <th class="text-right">SKUs Counted</th>
+          <th class="text-right">Total Counted</th>
+          <th class="text-right">Net Variance</th>
+          <th>Created</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $counts}}
+        <tr>
+          <td class="mono"><strong>{{.CountNumber}}</strong></td>
+          <td>{{if .WarehouseName}}{{.WarehouseName}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td><span class="badge badge-{{.Status}}">{{.Status}}</span></td>
+          <td>{{.Location}}</td>
+          <td class="text-right">{{.LineCount}}</td>
+          <td class="text-right">{{.TotalCounted}}</td>
+          <td class="text-right {{if lt .TotalVariance 0}}text-danger{{else if gt .TotalVariance 0}}text-success{{end}}">
+            {{if gt .TotalVariance 0}}+{{end}}{{.TotalVariance}}
+          </td>
+          <td class="text-muted" style="font-size:13px;">{{formatDate .CreatedAt}}</td>
+          <td class="text-right">
+            <a href="/a/{{$.Account.Slug}}/panel/counts/{{.ID}}" class="btn btn-sm btn-secondary">Open</a>
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="9" class="text-muted">No inventory count sessions yet.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

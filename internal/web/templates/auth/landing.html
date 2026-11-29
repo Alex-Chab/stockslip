@@ -1,0 +1,336 @@
+{{define "content"}}
+<!-- SPLIT HERO -->
+<section class="lp-hero">
+  <div class="lp-hero-copy">
+    <div class="lp-eyebrow">
+      <span class="lp-eyebrow-dot"></span>
+      Installable PWA &middot; ChatGPT &amp; Claude MCP Ready &middot; REST API
+    </div>
+    <h1>Scan, receive, and count inventory from any phone.</h1>
+    <p class="lp-subtitle">
+      Give every store or warehouse its own isolated Control Panel and instant mobile barcode scanner &mdash; no app store downloads, no expensive handheld hardware required.
+    </p>
+    <div class="lp-cta-row">
+      <a href="/signup" class="btn btn-primary btn-lg">Start Free Workspace</a>
+      <a href="/login" class="btn btn-secondary btn-lg">Try Live Demo</a>
+    </div>
+    <div class="lp-trust-row">
+      <span>&#10003; 30-second setup</span>
+      <span>&#10003; Offline-ready PWA</span>
+      <span>&#10003; ChatGPT &amp; Claude MCP Ready</span>
+      <span>&#10003; Full REST API</span>
+    </div>
+  </div>
+
+  <!-- PRODUCT PREVIEW MOCKUP -->
+  <div class="lp-hero-visual" aria-hidden="true">
+    <!-- Background Control Panel Card -->
+    <div class="mock-panel">
+      <div class="mock-panel-head">
+        <div class="mock-dots"><span></span><span></span><span></span></div>
+        <div class="mono" style="font-size:11px; color:#64748b;">stockslip.app / demo-store / panel</div>
+      </div>
+      <div class="mock-kpi-row">
+        <div class="mock-kpi">
+          <div class="mock-kpi-lbl">Catalog SKUs</div>
+          <div class="mock-kpi-val">248</div>
+        </div>
+        <div class="mock-kpi">
+          <div class="mock-kpi-lbl">Units On Hand</div>
+          <div class="mock-kpi-val">4,920</div>
+        </div>
+        <div class="mock-kpi">
+          <div class="mock-kpi-lbl">Low Stock</div>
+          <div class="mock-kpi-val" style="color:#d97706;">3</div>
+        </div>
+      </div>
+      <div class="mock-rows">
+        <div class="mock-row">
+          <div>
+            <div style="font-weight:600; font-size:12px;">Wireless Barcode Scanner Pro</div>
+            <div class="mono" style="font-size:10px; color:#64748b;">SKU-1001 &middot; 4006381333931</div>
+          </div>
+          <span class="badge badge-ok">24 pcs</span>
+        </div>
+        <div class="mock-row">
+          <div>
+            <div style="font-weight:600; font-size:12px;">Thermal Label Printer 4x6</div>
+            <div class="mono" style="font-size:10px; color:#64748b;">SKU-1002 &middot; 5901234123457</div>
+          </div>
+          <span class="badge badge-ok">11 pcs</span>
+        </div>
+        <div class="mock-row">
+          <div>
+            <div style="font-weight:600; font-size:12px;">USB-C Industrial Power Hub</div>
+            <div class="mono" style="font-size:10px; color:#64748b;">SKU-1007 &middot; 3017620422003</div>
+          </div>
+          <span class="badge badge-low">3 pcs</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Foreground Mobile PWA Scanner Card -->
+    <div class="mock-phone">
+      <div class="mock-phone-top">
+        <span style="font-weight:700; font-size:11px; color:#fff;">Demo Store</span>
+        <span class="mock-phone-pill">PWA Scanner</span>
+      </div>
+      <div class="mock-scan-bar">
+        <div>
+          <div style="font-size:9px; font-weight:700; color:#4ade80; text-transform:uppercase; letter-spacing:0.04em;">Scanned &middot; Paused</div>
+          <div class="mono" style="font-size:11px; color:#f8fafc;">4006381333931</div>
+        </div>
+        <span class="mock-scan-next">Scan Next</span>
+      </div>
+      <div class="mock-result">
+        <div class="mono" style="font-size:10px; color:#38bdf8;">SKU-1001</div>
+        <div style="font-size:13px; font-weight:700; color:#fff; margin:2px 0 8px;">Wireless Barcode Scanner Pro</div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #334155; padding-top:8px;">
+          <div>
+            <div style="font-size:9px; text-transform:uppercase; color:#94a3b8;">Sell Price</div>
+            <div style="font-size:22px; font-weight:800; color:#4ade80; line-height:1;">$89.99</div>
+          </div>
+          <span class="badge badge-ok" style="font-size:10px;">Stock: 24</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CAPABILITIES STRIP -->
+<section class="lp-stats-strip">
+  <div class="lp-stat">
+    <div class="lp-stat-num">4 Modes</div>
+    <div class="lp-stat-desc">Price Check, PO, Goods In &amp; Counts</div>
+  </div>
+  <div class="lp-stat">
+    <div class="lp-stat-num">AI &amp; MCP Ready</div>
+    <div class="lp-stat-desc">ChatGPT &amp; Claude Code over OAuth 2.1</div>
+  </div>
+  <div class="lp-stat">
+    <div class="lp-stat-num">Zero Hardware</div>
+    <div class="lp-stat-desc">Phone camera + USB / Bluetooth readers</div>
+  </div>
+  <div class="lp-stat">
+    <div class="lp-stat-num">Multi-Tenant API</div>
+    <div class="lp-stat-desc">Isolated warehouses, roles &amp; REST API</div>
+  </div>
+</section>
+
+<!-- 4 SCANNER MODES -->
+<section id="modes" class="lp-section">
+  <div class="lp-section-head">
+    <span class="lp-kicker">Built for Floor &amp; Warehouse Speed</span>
+    <h2>One mobile scanner for every inventory workflow</h2>
+    <p class="text-muted">Install directly to your team's home screen. Switch modes in one tap without losing your active document or count session.</p>
+  </div>
+
+  <div class="lp-modes-grid">
+    <div class="lp-feature-card">
+      <div class="lp-icon-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </div>
+      <h3>Instant Price Check</h3>
+      <p class="text-muted">Point any phone camera at an EAN-13, UPC-A, or Code 128 barcode to display sell price, cost price, and real-time stock level immediately.</p>
+    </div>
+
+    <div class="lp-feature-card">
+      <div class="lp-icon-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="M9 12h6M9 16h4"/>
+        </svg>
+      </div>
+      <h3>Purchase Orders</h3>
+      <p class="text-muted">Walk the aisles and scan low-stock items directly into a draft PO. Adjust quantities on the fly and submit orders in one tap.</p>
+    </div>
+
+    <div class="lp-feature-card">
+      <div class="lp-icon-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>
+        </svg>
+      </div>
+      <h3>Goods In Receiving</h3>
+      <p class="text-muted">Scan incoming supplier cartons at the dock, verify received counts, and post Goods In to atomically increment inventory in PostgreSQL.</p>
+    </div>
+
+    <div class="lp-feature-card">
+      <div class="lp-icon-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/>
+          <path d="M7 14l4-4 4 3 5-6"/>
+        </svg>
+      </div>
+      <h3>Inventory Counting</h3>
+      <p class="text-muted">Start cycle or full warehouse counts by aisle, inspect live variance (<span class="mono">counted &minus; system</span>), and reconcile stock levels cleanly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- AI & MCP SHOWCASE -->
+<section id="mcp" class="lp-section">
+  <div class="lp-mcp-grid">
+    <div class="lp-mcp-copy">
+      <div class="lp-eyebrow lp-eyebrow-dark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+        Model Context Protocol &middot; OAuth 2.1
+      </div>
+      <h2>Ask your inventory in ChatGPT &amp; Claude</h2>
+      <p class="lp-mcp-lead">
+        Connect your StockSlip workspace directly to ChatGPT or Claude Code over OAuth 2.1. Sales-floor associates and warehouse managers can check live stock, compare sizes and colors across locations, and draft Purchase Orders in natural language.
+      </p>
+      <ul class="lp-mcp-points">
+        <li>
+          <span class="lp-mcp-point-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+              <path d="M3.27 6.96 12 12.01l8.73-5.05M12 22.08V12"/>
+            </svg>
+          </span>
+          <span><strong>Cross-warehouse variant lookups:</strong> Check sizes, colors, and live quantities across every linked warehouse in one prompt.</span>
+        </li>
+        <li>
+          <span class="lp-mcp-point-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </span>
+          <span><strong>Zero-trust role enforcement:</strong> Warehouse scope and user group sales/cost price visibility are enforced automatically on every MCP call.</span>
+        </li>
+        <li>
+          <span class="lp-mcp-point-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="1"/>
+              <path d="M9 12h6M9 16h4"/>
+            </svg>
+          </span>
+          <span><strong>Actionable workflows &amp; REST API:</strong> Draft Purchase Orders from chat or integrate ERP and POS systems via <span class="mono">/api/v1</span>.</span>
+        </li>
+      </ul>
+      <div class="lp-cta-row" style="margin-bottom:0;">
+        <a href="/docs#mcp" class="btn btn-primary btn-lg">Read MCP &amp; API Docs</a>
+        <a href="/signup" class="btn btn-secondary btn-lg">Start Free Workspace</a>
+      </div>
+    </div>
+
+    <!-- CHATGPT / CLAUDE MCP CONVERSATION MOCKUP -->
+    <div class="mock-chat" aria-label="Example ChatGPT and Claude MCP conversation querying StockSlip inventory">
+      <div class="mock-chat-head">
+        <div class="mock-chat-title">
+          <span class="mock-chat-dot" aria-hidden="true"></span>
+          <span>ChatGPT / Claude</span>
+          <span class="mock-chat-sep">&middot;</span>
+          <span class="mono">StockSlip MCP</span>
+        </div>
+        <span class="mock-chat-badge">OAuth 2.1</span>
+      </div>
+
+      <div class="mock-chat-body">
+        <div class="mock-msg-user">
+          <div class="mock-msg-role">Floor Associate</div>
+          <p>Do we have Cotton Crew T-Shirt in Navy L?</p>
+        </div>
+
+        <div class="mock-tool-pill">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 17 10 11 4 5"/>
+            <line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+          <span class="mono">stockslip.find_product_variants</span>
+          <span class="mock-tool-ok">200 OK</span>
+        </div>
+
+        <div class="mock-msg-ai">
+          <div class="mock-msg-ai-lead">
+            Yes &mdash; <strong>Cotton Crew T-Shirt</strong> is available in <strong>Navy L</strong> (plus <strong>Black L</strong> in East Distribution):
+          </div>
+
+          <div class="mock-variant-list">
+            <div class="mock-variant-row">
+              <div class="mock-variant-top">
+                <span class="mock-variant-name">Navy &middot; Size L</span>
+                <span class="mock-variant-price mono">$19.99</span>
+              </div>
+              <div class="mock-variant-whs">
+                <span class="mock-wh-chip is-ok">Main Warehouse: <strong>5 in stock</strong></span>
+                <span class="mock-wh-chip is-ok">East Distribution: <strong>3 in stock</strong></span>
+              </div>
+            </div>
+
+            <div class="mock-variant-row">
+              <div class="mock-variant-top">
+                <span class="mock-variant-name">Black &middot; Size L</span>
+                <span class="mock-variant-price mono">$19.99</span>
+              </div>
+              <div class="mock-variant-whs">
+                <span class="mock-wh-chip is-zero">Main Warehouse: <strong>0 in Main</strong></span>
+                <span class="mock-wh-chip is-ok">East Distribution: <strong>9 in East</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mock-chat-foot">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span>Enforced: Assigned warehouses only &middot; Sales price visible, cost hidden</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how-it-works" class="lp-section">
+  <div class="lp-section-head">
+    <span class="lp-kicker">Simple Rollout</span>
+    <h2>From signup to scanning in under two minutes</h2>
+  </div>
+
+  <div class="lp-steps-grid">
+    <div class="lp-step-card">
+      <div class="lp-step-num">01</div>
+      <h3>Create Your Workspace</h3>
+      <p class="text-muted">Provision an isolated inventory account with its own URL slug, currency, and operator roles.</p>
+    </div>
+    <div class="lp-step-card">
+      <div class="lp-step-num">02</div>
+      <h3>Add Products &amp; Barcodes</h3>
+      <p class="text-muted">Manage SKUs, barcodes, cost/sell prices, and minimum stock alerts in the fast Control Panel.</p>
+    </div>
+    <div class="lp-step-card">
+      <div class="lp-step-num">03</div>
+      <h3>Scan From Any Device</h3>
+      <p class="text-muted">Open your account's <span class="mono">/pwa</span> link on iOS, Android, or a desktop with a USB reader and start scanning.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HIGH-CONTRAST DEMO CTA BANNER -->
+<section id="demo" class="lp-demo-banner">
+  <div class="lp-demo-copy">
+    <span class="lp-kicker" style="color:#38bdf8;">Pre-Seeded Demo Environment</span>
+    <h2>Try the full Control Panel &amp; PWA Scanner now</h2>
+    <p>Explore a live warehouse workspace pre-loaded with products, barcodes, a draft Purchase Order, Goods In, and an open Inventory Count.</p>
+    <div class="lp-demo-creds">
+      <span>Email: <strong class="mono">admin@demo.local</strong></span>
+      <span>Password: <strong class="mono">demo1234</strong></span>
+    </div>
+  </div>
+  <div class="lp-demo-actions">
+    <a href="/login" class="btn btn-primary btn-lg">Launch Demo</a>
+    <a href="/signup" class="btn btn-ghost-dark btn-lg">Create Free Account</a>
+  </div>
+</section>
+{{end}}

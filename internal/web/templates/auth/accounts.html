@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="page-header">
+  <h1>Your Inventory Accounts</h1>
+</div>
+
+<div class="grid-3">
+  {{range .Accounts}}
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:start;">
+      <div>
+        <h3 style="margin:0 0 4px;">{{.Name}}</h3>
+        <div class="mono text-muted">/{{.Slug}} &middot; {{.Currency}}</div>
+      </div>
+      <span class="badge badge-submitted">{{.Role}}</span>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:18px;">
+      <a href="/a/{{.Slug}}/panel" class="btn btn-primary btn-sm" style="flex:1;">Control Panel</a>
+      <a href="/a/{{.Slug}}/pwa" class="btn btn-secondary btn-sm" style="flex:1;">PWA Scanner</a>
+    </div>
+  </div>
+  {{end}}
+</div>
+
+<div class="card" style="max-width:560px; margin-top:12px;">
+  <h3 style="margin-top:0;">Provision New Inventory Account</h3>
+  <form method="post" action="/accounts">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Account Name</label>
+        <input type="text" name="name" required="required" placeholder="North Hub Retail" />
+      </div>
+      <div class="form-group">
+        <label>URL Slug (optional)</label>
+        <input type="text" name="slug" placeholder="north-hub" />
+      </div>
+      <div class="form-group">
+        <label>Currency</label>
+        <select name="currency">
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create Inventory Account</button>
+  </form>
+</div>
+{{end}}

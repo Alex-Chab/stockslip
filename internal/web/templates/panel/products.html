@@ -1,0 +1,155 @@
+{{define "content"}}
+{{$products := index .Data "Products"}}
+{{$query := index .Data "Query"}}
+
+<div class="page-header">
+  <div>
+    <h1>Products &amp; Barcodes</h1>
+    <div class="text-muted" style="font-size:13px; margin-top:4px;">Stock Scope: <strong>{{.ActiveWarehouseName}}</strong></div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    {{if and .Account.IsAdmin (gt (len .Warehouses) 1)}}
+    <form method="get" action="/a/{{.Account.Slug}}/panel/products" style="margin:0;">
+      {{if $query}}<input type="hidden" name="q" value="{{$query}}" />{{end}}
+      <select name="wh" onchange="this.form.submit()" aria-label="Filter stock by warehouse" style="width:auto; padding:8px 10px;">
+        <option value="0" {{if eq .ActiveWarehouseID 0}}selected="selected"{{end}}>All Allowed Warehouses</option>
+        {{range .Warehouses}}
+        <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+    </form>
+    {{end}}
+    <a href="/a/{{.Account.Slug}}/panel/prices" class="btn btn-secondary">Manage Prices</a>
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-secondary">Test in PWA Scanner</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Add Product</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/products">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Product ID (SKU) *</label>
+        <input type="text" name="product_id" required="required" placeholder="SKU-2001" />
+      </div>
+      <div class="form-group">
+        <label>Barcode (EAN/UPC/QR) *</label>
+        <input type="text" name="barcode" required="required" placeholder="4006381333999" />
+      </div>
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input type="text" name="name" required="required" placeholder="Industrial Tape Roll" />
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <input type="text" name="category" placeholder="Apparel / Supplies" />
+      </div>
+      <div class="form-group">
+        <label>Size</label>
+        <input type="text" name="size" placeholder="M, L, 42, 500ml" />
+      </div>
+      <div class="form-group">
+        <label>Color</label>
+        <input type="text" name="color" placeholder="Black, Navy, White" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Cost Price (cost)</label>
+        <input type="number" step="0.01" name="cost_price" value="0.00" />
+      </div>
+      <div class="form-group">
+        <label>Sales Price (sales)</label>
+        <input type="number" step="0.01" name="sell_price" value="0.00" />
+      </div>
+      <div class="form-group">
+        <label>Initial Stock</label>
+        <input type="number" name="stock_qty" value="0" />
+      </div>
+      <div class="form-group">
+        <label>Initial Warehouse</label>
+        <select name="warehouse_id">
+          {{range .Warehouses}}
+          <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Min Stock Alert</label>
+        <input type="number" name="min_stock" value="5" />
+      </div>
+      <div class="form-group">
+        <label>Unit</label>
+        <input type="text" name="unit" value="pcs" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Add Product</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Catalog</h3>
+    <input type="text" name="q" value="{{$query}}" placeholder="Search by SKU, barcode, name, size, or color..."
+           style="max-width:340px;"
+           hx-get="/a/{{.Account.Slug}}/panel/products/rows{{if gt .ActiveWarehouseID 0}}?wh={{.ActiveWarehouseID}}{{end}}"
+           hx-trigger="keyup changed delay:200ms"
+           hx-target="#product-tbody" />
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Barcode</th>
+          <th>Name / Variant</th>
+          <th class="text-right">Cost Price</th>
+          <th class="text-right">Sales Price</th>
+          <th class="text-right">Stock ({{.ActiveWarehouseName}})</th>
+          {{if .Account.IsAdmin}}<th class="text-right">Actions</th>{{end}}
+        </tr>
+      </thead>
+      <tbody id="product-tbody">
+        {{range $products}}
+        <tr>
+          <td class="mono"><strong>{{.ProductID}}</strong></td>
+          <td class="mono">{{.Barcode}}</td>
+          <td>
+            <div><strong>{{.Name}}</strong></div>
+            <div class="text-muted" style="font-size:12px;">
+              {{.Category}} &middot; {{.Unit}}
+              {{if or .Size .Color}}
+              <span class="variant-chips">
+                {{if .Color}}<span class="variant-chip">{{.Color}}</span>{{end}}
+                {{if .Size}}<span class="variant-chip">Size {{.Size}}</span>{{end}}
+              </span>
+              {{end}}
+            </div>
+          </td>
+          <td class="text-right">{{money $.Account.Currency .CostPrice}}</td>
+          <td class="text-right"><strong>{{money $.Account.Currency .SellPrice}}</strong></td>
+          <td class="text-right">
+            {{if le .StockQty .MinStock}}
+              <span class="badge badge-low">{{.StockQty}}</span>
+            {{else}}
+              <span class="badge badge-ok">{{.StockQty}}</span>
+            {{end}}
+          </td>
+          {{if $.Account.IsAdmin}}
+          <td class="text-right">
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/products/{{.ID}}/delete" style="display:inline;" onsubmit="return confirm('Delete this product?');">
+              <button type="submit" class="btn btn-sm btn-secondary">Delete</button>
+            </form>
+          </td>
+          {{end}}
+        </tr>
+        {{else}}
+        <tr><td colspan="7" class="text-muted">No matching products.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

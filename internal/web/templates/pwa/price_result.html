@@ -1,0 +1,83 @@
+{{if .Error}}
+<div class="alert alert-error">{{.Error}}</div>
+{{else if .Product}}
+<div class="pwa-card pwa-price-card">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+    <div style="min-width:0; flex:1;">
+      <div class="mono" style="color:#38bdf8; font-size:12px;">{{.Product.ProductID}} &middot; {{.Product.Barcode}}</div>
+      <h3 style="margin:4px 0 4px; font-size:19px; line-height:1.25; color:#fff; word-break:break-word;">{{.Product.Name}}</h3>
+      <div style="font-size:12px; color:#94a3b8;">{{.Product.Category}} &middot; Unit: {{.Product.Unit}}</div>
+      {{if or .Product.Color .Product.Size}}
+      <div class="pwa-variant-chips">
+        {{if .Product.Color}}<span class="pwa-variant-chip">Color: <strong>{{.Product.Color}}</strong></span>{{end}}
+        {{if .Product.Size}}<span class="pwa-variant-chip">Size: <strong>{{.Product.Size}}</strong></span>{{end}}
+      </div>
+      {{end}}
+    </div>
+    {{if .Perms.ShowWarehouseStock}}
+    <div style="text-align:right;">
+      <span class="badge {{if le .Product.WarehouseStock .Product.MinStock}}badge-low{{else}}badge-ok{{end}}">
+        {{if .WarehouseName}}{{.WarehouseName}}: {{.Product.WarehouseStock}}{{else}}Stock: {{.Product.StockQty}}{{end}}
+      </span>
+      {{if and .WarehouseName .Account.IsAdmin}}
+      <div style="font-size:11px; color:#94a3b8; margin-top:4px;">Total All WH: {{.Product.StockQty}}</div>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+
+  {{if or .Perms.ShowSalesPrice .Perms.ShowCostPrice}}
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-top:14px; padding-top:14px; border-top:1px solid #334155;">
+    {{if .Perms.ShowSalesPrice}}
+    <div>
+      <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8;">Sales Price <span class="mono">(sales)</span></div>
+      <div class="pwa-price-big">{{money .Account.Currency .Product.SellPrice}}</div>
+    </div>
+    {{end}}
+    {{if .Perms.ShowCostPrice}}
+    <div style="{{if .Perms.ShowSalesPrice}}text-align:right;{{end}}">
+      <div style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#94a3b8;">Cost Price <span class="mono">(cost)</span></div>
+      <div class="pwa-price-cost">{{money .Account.Currency .Product.CostPrice}}</div>
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .Variants}}
+  <div class="pwa-variants-box">
+    <div class="pwa-variants-title">Other Sizes &amp; Colors ({{len .Variants}})</div>
+    <div class="pwa-variants-grid">
+      {{range .Variants}}
+      <button type="button"
+              class="pwa-variant-btn{{if eq .ID $.Product.ID}} is-current{{end}}{{if and $.Perms.ShowWarehouseStock (le .WarehouseStock 0)}} is-oos{{end}}"
+              hx-post="/a/{{$.Account.Slug}}/pwa/price-check"
+              hx-vals='{"code":"{{.ProductID}}","warehouse_id":"{{$.WarehouseID}}"}'
+              hx-target="#price-result"
+              hx-swap="innerHTML"
+              data-variant-code="{{.ProductID}}"
+              data-variant-wh="{{$.WarehouseID}}">
+        <span class="pwa-variant-label">
+          {{if and .Color .Size}}{{.Color}} &middot; {{.Size}}{{else if .Color}}{{.Color}}{{else if .Size}}Size {{.Size}}{{else}}{{.ProductID}}{{end}}
+        </span>
+        <span class="pwa-variant-meta">
+          {{if $.Perms.ShowWarehouseStock}}
+          <span class="pwa-variant-stock {{if le .WarehouseStock 0}}is-zero{{else if le .WarehouseStock .MinStock}}is-low{{else}}is-ok{{end}}">
+            {{if le .WarehouseStock 0}}Out{{else}}{{.WarehouseStock}} in stock{{end}}
+          </span>
+          {{end}}
+          {{if $.Perms.ShowSalesPrice}}
+          <span class="mono pwa-variant-price">{{money $.Account.Currency .SellPrice}}</span>
+          {{end}}
+        </span>
+      </button>
+      {{end}}
+    </div>
+  </div>
+  {{end}}
+</div>
+{{else}}
+<div class="pwa-card" style="border-color:rgba(248,113,113,0.45); text-align:center;">
+  <div style="color:#f87171; font-weight:700; font-size:16px;">Product Not Found</div>
+  <div class="mono" style="color:#94a3b8; margin-top:4px;">Scanned: {{.Code}}</div>
+</div>
+{{end}}

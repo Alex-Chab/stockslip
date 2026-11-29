@@ -1,0 +1,119 @@
+{{if .Flash}}<div class="alert alert-success">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+<div class="pwa-card">
+  <div class="pwa-card-head">
+    <h2 class="pwa-card-title">Inventory Counting</h2>
+    <button type="button" class="pwa-btn pwa-btn-accent"
+            aria-label="New Count Session"
+            onclick="document.getElementById('new-count-form').hidden = !document.getElementById('new-count-form').hidden;">
+      + New
+    </button>
+  </div>
+
+  <form id="new-count-form" class="pwa-subform" hidden="hidden"
+        hx-post="/a/{{.Account.Slug}}/pwa/count/new"
+        hx-target="#pane-count" hx-swap="innerHTML">
+    <div class="form-group">
+      <label>Warehouse</label>
+      <select name="warehouse_id">
+        {{range .Warehouses}}
+        <option value="{{.ID}}">{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Zone / Aisle</label>
+      <input type="text" name="location" required="required" placeholder="Aisle A / Cold Room" />
+    </div>
+    <button type="submit" class="pwa-btn pwa-btn-primary pwa-btn-lg pwa-btn-block">Start Count Session</button>
+  </form>
+
+  {{if .Counts}}
+  <label class="pwa-field-label">Active Count Session</label>
+  <select name="count_id"
+          hx-get="/a/{{.Account.Slug}}/pwa/count"
+          hx-target="#pane-count"
+          hx-swap="innerHTML">
+    {{range .Counts}}
+    <option value="{{.ID}}" {{if and $.ActiveCount (eq $.ActiveCount.ID .ID)}}selected="selected"{{end}}>
+      {{.CountNumber}} [{{upper .Status}}] {{if .WarehouseName}}&middot; {{.WarehouseName}}{{end}} — {{.Location}}
+    </option>
+    {{end}}
+  </select>
+  {{else}}
+  <p style="color:#94a3b8; font-size:13px; margin:0;">No inventory count sessions yet. Tap <strong>+ New</strong> above.</p>
+  {{end}}
+</div>
+
+{{if .ActiveCount}}
+  {{if eq .ActiveCount.Status "open"}}
+  <div class="pwa-card">
+    <form hx-post="/a/{{.Account.Slug}}/pwa/count/{{.ActiveCount.ID}}/scan"
+          hx-target="#count-lines-box"
+          hx-swap="innerHTML"
+          hx-on::after-request="this.querySelector('input[name=code]').value=''; if (!window.isCameraOpen || !window.isCameraOpen()) this.querySelector('input[name=code]').focus();">
+      <label class="pwa-field-label">Scan into {{.ActiveCount.CountNumber}} {{if .ActiveCount.WarehouseName}}&middot; {{.ActiveCount.WarehouseName}}{{end}} ({{.ActiveCount.Location}})</label>
+      <div class="pwa-scan-row">
+        <input type="text" name="code" data-scan-input="true" required="required" autocomplete="off" placeholder="Scan product..." />
+        <input type="number" name="qty" value="1" min="1" aria-label="Quantity" class="pwa-qty-input" />
+        <button type="submit" class="pwa-btn pwa-btn-primary pwa-scan-submit">Count</button>
+      </div>
+    </form>
+  </div>
+  {{end}}
+
+  <div id="count-lines-box">
+    <div class="pwa-card">
+      <div class="pwa-doc-summary">
+        <div class="pwa-doc-summary-left">
+          <strong>{{.ActiveCount.CountNumber}}</strong>
+          <span class="badge badge-{{.ActiveCount.Status}}">{{.ActiveCount.Status}}</span>
+        </div>
+        <div style="font-size:13px; color:#cbd5e1; white-space:nowrap;">Counted: <strong style="color:#fff; font-variant-numeric:tabular-nums;">{{.ActiveCount.TotalCounted}}</strong></div>
+      </div>
+
+      {{range .ActiveCount.Lines}}
+      <div class="pwa-line">
+        <div class="pwa-line-info">
+          <div class="pwa-line-name">{{.Name}}</div>
+          <div class="mono pwa-line-meta">
+            {{.ProductID}} &middot; Sys: {{.SystemQty}} &middot;
+            <span class="{{if lt .Variance 0}}text-danger{{else if gt .Variance 0}}text-success{{end}}">
+              Var: {{if gt .Variance 0}}+{{end}}{{.Variance}}
+            </span>
+          </div>
+        </div>
+        {{if eq $.ActiveCount.Status "open"}}
+        <div class="qty-ctrl">
+          <button type="button" class="qty-btn" aria-label="Decrease counted quantity"
+                  hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
+                  hx-vals='{"qty": "{{sub .CountedQty 1}}"}'
+                  hx-target="#count-lines-box" hx-swap="innerHTML">&minus;</button>
+          <span class="qty-val">{{.CountedQty}}</span>
+          <button type="button" class="qty-btn" aria-label="Increase counted quantity"
+                  hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
+                  hx-vals='{"qty": "{{add .CountedQty 1}}"}'
+                  hx-target="#count-lines-box" hx-swap="innerHTML">+</button>
+        </div>
+        {{else}}
+        <div class="qty-ctrl qty-ctrl-readonly">{{.CountedQty}}</div>
+        {{end}}
+      </div>
+      {{else}}
+      <div style="color:#94a3b8; font-size:13px; padding:16px 0; text-align:center;">Scan items to count stock in this warehouse.</div>
+      {{end}}
+
+      {{if and (eq .ActiveCount.Status "open") (gt .ActiveCount.LineCount 0)}}
+      <div class="pwa-card-footer">
+        <button type="button" class="pwa-btn pwa-btn-success pwa-btn-lg pwa-btn-block"
+                hx-post="/a/{{.Account.Slug}}/pwa/count/{{.ActiveCount.ID}}/apply"
+                hx-target="#pane-count" hx-swap="innerHTML"
+                hx-confirm="Apply counted quantities and overwrite warehouse stock for these SKUs?">
+          Finalize &amp; Apply Count to Warehouse Stock
+        </button>
+      </div>
+      {{end}}
+    </div>
+  </div>
+{{end}}

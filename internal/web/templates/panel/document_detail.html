@@ -1,0 +1,90 @@
+{{define "content"}}
+{{$doc := index .Data "Doc"}}
+
+<div class="page-header">
+  <div>
+    <a href="/a/{{.Account.Slug}}/panel/documents/{{$doc.DocType}}" style="font-size:13px;">&larr; Back to {{docTitle $doc.DocType}}s</a>
+    <h1 style="margin-top:4px;">{{$doc.DocNumber}} <span class="badge badge-{{$doc.Status}}">{{$doc.Status}}</span></h1>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    {{if eq $doc.Status "draft"}}
+      {{if eq $doc.DocType "purchase_order"}}
+      <form method="post" action="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/submit" style="margin:0;">
+        <button type="submit" class="btn btn-success">Submit Purchase Order</button>
+      </form>
+      {{else}}
+      <form method="post" action="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/post" style="margin:0;" onsubmit="return confirm('Post Goods In and add quantities to {{$doc.WarehouseName}} stock?');">
+        <button type="submit" class="btn btn-success">Post Goods In (Update Warehouse Stock)</button>
+      </form>
+      {{end}}
+    {{end}}
+  </div>
+</div>
+
+<div class="card">
+  <div class="form-row">
+    <div><span class="kpi-label">Type</span><div><strong>{{docTitle $doc.DocType}}</strong></div></div>
+    <div><span class="kpi-label">Warehouse</span><div><strong>{{if $doc.WarehouseName}}{{$doc.WarehouseName}}{{else}}Default{{end}}</strong></div></div>
+    <div><span class="kpi-label">Price Type</span><div><span class="badge badge-draft">{{priceTypeLabel $doc.PriceType}} ({{$doc.PriceType}})</span></div></div>
+    <div><span class="kpi-label">Supplier</span><div>{{if $doc.Supplier}}{{$doc.Supplier}}{{else}}—{{end}}</div></div>
+    <div><span class="kpi-label">Reference</span><div class="mono">{{if $doc.Reference}}{{$doc.Reference}}{{else}}—{{end}}</div></div>
+    <div><span class="kpi-label">Total Value</span><div><strong>{{money .Account.Currency $doc.TotalAmt}}</strong> ({{$doc.TotalQty}} units)</div></div>
+  </div>
+</div>
+
+{{if eq $doc.Status "draft"}}
+<div class="card">
+  <div class="card-header">
+    <h3>Add Product by Product ID or Barcode</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/scan" style="display:flex; gap:10px; flex-wrap:wrap;">
+    <input type="text" name="code" required="required" placeholder="Scan or enter Product ID (e.g. SKU-1001) or Barcode..." style="flex:1; min-width:220px;" autofocus="autofocus" />
+    <input type="number" name="qty" value="1" min="1" style="width:90px;" />
+    <button type="submit" class="btn btn-primary">Add / Scan Line</button>
+  </form>
+</div>
+{{end}}
+
+<div class="card">
+  <div class="card-header">
+    <h3>Document Lines ({{$doc.LineCount}})</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Barcode</th>
+          <th>Product Name</th>
+          <th class="text-right">Unit Price ({{priceTypeLabel $doc.PriceType}})</th>
+          <th class="text-right">Quantity</th>
+          <th class="text-right">Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $doc.Lines}}
+        <tr>
+          <td class="mono"><strong>{{.ProductID}}</strong></td>
+          <td class="mono">{{.Barcode}}</td>
+          <td>{{.Name}}</td>
+          <td class="text-right">{{money $.Account.Currency .UnitPrice}}</td>
+          <td class="text-right">
+            {{if eq $doc.Status "draft"}}
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/documents/view/{{$doc.ID}}/lines/{{.ID}}" style="display:inline-flex; gap:4px; align-items:center;">
+              <input type="number" name="qty" value="{{.Qty}}" min="0" style="width:72px; padding:4px 6px;" />
+              <button type="submit" class="btn btn-sm btn-secondary">Set</button>
+            </form>
+            {{else}}
+              <strong>{{.Qty}} {{.Unit}}</strong>
+            {{end}}
+          </td>
+          <td class="text-right"><strong>{{money $.Account.Currency .LineTotal}}</strong></td>
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="text-muted">No items scanned into this document yet.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

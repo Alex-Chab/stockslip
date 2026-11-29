@@ -1,0 +1,54 @@
+{{$paneID := "pane-po"}}
+{{if eq .DocType "goods_in"}}{{$paneID = "pane-gi"}}{{end}}
+
+{{if .ScanMsg}}<div class="alert alert-success">{{.ScanMsg}}</div>{{end}}
+{{if .ScanErr}}<div class="alert alert-error">{{.ScanErr}}</div>{{end}}
+
+{{if .ActiveDoc}}
+<div class="pwa-card">
+  <div class="pwa-doc-summary">
+    <div class="pwa-doc-summary-left">
+      <strong>{{.ActiveDoc.DocNumber}}</strong>
+      <span class="badge badge-{{.ActiveDoc.Status}}">{{.ActiveDoc.Status}}</span>
+    </div>
+    <div class="pwa-doc-total">{{money .Account.Currency .ActiveDoc.TotalAmt}}</div>
+  </div>
+
+  {{range .ActiveDoc.Lines}}
+  <div class="pwa-line">
+    <div class="pwa-line-info">
+      <div class="pwa-line-name">{{.Name}}</div>
+      <div class="mono pwa-line-meta">{{.ProductID}} &middot; {{money $.Account.Currency .UnitPrice}}</div>
+    </div>
+    {{if eq $.ActiveDoc.Status "draft"}}
+    <div class="qty-ctrl">
+      <button type="button" class="qty-btn" aria-label="Decrease quantity"
+              hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
+              hx-vals='{"qty": "{{sub .Qty 1}}"}'
+              hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">&minus;</button>
+      <span class="qty-val">{{.Qty}}</span>
+      <button type="button" class="qty-btn" aria-label="Increase quantity"
+              hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
+              hx-vals='{"qty": "{{add .Qty 1}}"}'
+              hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">+</button>
+    </div>
+    {{else}}
+    <div class="qty-ctrl qty-ctrl-readonly">{{.Qty}} {{.Unit}}</div>
+    {{end}}
+  </div>
+  {{else}}
+  <div style="color:#94a3b8; font-size:13px; padding:16px 0; text-align:center;">Scan items to populate this {{docTitle .DocType}}.</div>
+  {{end}}
+
+  {{if and (eq .ActiveDoc.Status "draft") (gt .ActiveDoc.LineCount 0)}}
+  <div class="pwa-card-footer">
+    <button type="button" class="pwa-btn pwa-btn-success pwa-btn-lg pwa-btn-block"
+            hx-post="/a/{{.Account.Slug}}/pwa/doc/{{.DocType}}/{{.ActiveDoc.ID}}/finalize"
+            hx-target="#{{$paneID}}" hx-swap="innerHTML"
+            hx-confirm="{{if eq .DocType "goods_in"}}Post Goods In and add scanned quantities to inventory stock?{{else}}Submit this Purchase Order?{{end}}">
+      {{if eq .DocType "goods_in"}}Post Goods In (Update Stock){{else}}Submit Purchase Order{{end}}
+    </button>
+  </div>
+  {{end}}
+</div>
+{{end}}

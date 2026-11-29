@@ -1,0 +1,56 @@
+{{if .ScanMsg}}<div class="alert alert-success">{{.ScanMsg}}</div>{{end}}
+{{if .ScanErr}}<div class="alert alert-error">{{.ScanErr}}</div>{{end}}
+
+{{if .ActiveCount}}
+<div class="pwa-card">
+  <div class="pwa-doc-summary">
+    <div class="pwa-doc-summary-left">
+      <strong>{{.ActiveCount.CountNumber}}</strong>
+      <span class="badge badge-{{.ActiveCount.Status}}">{{.ActiveCount.Status}}</span>
+    </div>
+    <div style="font-size:13px; color:#cbd5e1; white-space:nowrap;">Counted: <strong style="color:#fff; font-variant-numeric:tabular-nums;">{{.ActiveCount.TotalCounted}}</strong></div>
+  </div>
+
+  {{range .ActiveCount.Lines}}
+  <div class="pwa-line">
+    <div class="pwa-line-info">
+      <div class="pwa-line-name">{{.Name}}</div>
+      <div class="mono pwa-line-meta">
+        {{.ProductID}} &middot; Sys: {{.SystemQty}} &middot;
+        <span class="{{if lt .Variance 0}}text-danger{{else if gt .Variance 0}}text-success{{end}}">
+          Var: {{if gt .Variance 0}}+{{end}}{{.Variance}}
+        </span>
+      </div>
+    </div>
+    {{if eq $.ActiveCount.Status "open"}}
+    <div class="qty-ctrl">
+      <button type="button" class="qty-btn" aria-label="Decrease counted quantity"
+              hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
+              hx-vals='{"qty": "{{sub .CountedQty 1}}"}'
+              hx-target="#count-lines-box" hx-swap="innerHTML">&minus;</button>
+      <span class="qty-val">{{.CountedQty}}</span>
+      <button type="button" class="qty-btn" aria-label="Increase counted quantity"
+              hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
+              hx-vals='{"qty": "{{add .CountedQty 1}}"}'
+              hx-target="#count-lines-box" hx-swap="innerHTML">+</button>
+    </div>
+    {{else}}
+    <div class="qty-ctrl qty-ctrl-readonly">{{.CountedQty}}</div>
+    {{end}}
+  </div>
+  {{else}}
+  <div style="color:#94a3b8; font-size:13px; padding:16px 0; text-align:center;">Scan items to count stock in this location.</div>
+  {{end}}
+
+  {{if and (eq .ActiveCount.Status "open") (gt .ActiveCount.LineCount 0)}}
+  <div class="pwa-card-footer">
+    <button type="button" class="pwa-btn pwa-btn-success pwa-btn-lg pwa-btn-block"
+            hx-post="/a/{{.Account.Slug}}/pwa/count/{{.ActiveCount.ID}}/apply"
+            hx-target="#pane-count" hx-swap="innerHTML"
+            hx-confirm="Apply counted quantities and overwrite live stock for these SKUs?">
+      Finalize &amp; Apply Count to Stock
+    </button>
+  </div>
+  {{end}}
+</div>
+{{end}}

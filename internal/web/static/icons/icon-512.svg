@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <!-- Crisp white packing slip card with folded top-right corner -->
+  <path d="M150 86h154l70 70v250a26 26 0 0 1-26 26H150a26 26 0 0 1-26-26V112a26 26 0 0 1 26-26Z" fill="#f8fafc"/>
+  <path d="M304 86v54a16 16 0 0 0 16 16h54Z" fill="#cbd5e1"/>
+  <!-- Slip header lines -->
+  <rect x="150" y="122" width="102" height="16" rx="8" fill="#94a3b8"/>
+  <rect x="150" y="152" width="64" height="14" rx="7" fill="#cbd5e1"/>
+  <!-- Dark navy barcode band -->
+  <rect x="124" y="198" width="250" height="128" fill="#0f172a"/>
+  <!-- Barcode bars -->
+  <rect x="150" y="216" width="22" height="92" rx="4" fill="#38bdf8"/>
+  <rect x="182" y="216" width="14" height="92" rx="4" fill="#f8fafc"/>
+  <rect x="206" y="216" width="26" height="92" rx="4" fill="#f8fafc"/>
+  <rect x="242" y="216" width="14" height="92" rx="4" fill="#38bdf8"/>
+  <rect x="266" y="216" width="22" height="92" rx="4" fill="#38bdf8"/>
+  <rect x="298" y="216" width="16" height="92" rx="4" fill="#f8fafc"/>
+  <rect x="324" y="216" width="22" height="92" rx="4" fill="#f8fafc"/>
+  <!-- Emerald laser scan line -->
+  <rect x="80" y="254" width="352" height="16" rx="8" fill="#4ade80"/>
+</svg>

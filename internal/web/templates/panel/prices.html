@@ -1,0 +1,107 @@
+{{define "content"}}
+{{$prices := index .Data "Prices"}}
+{{$priceType := index .Data "PriceType"}}
+{{$query := index .Data "Query"}}
+
+<div class="page-header">
+  <div>
+    <h1>Prices</h1>
+    <p class="text-muted" style="margin:4px 0 0; font-size:14px;">Manage the 2 tenant price types: <strong>Sales Price</strong> (<code>sales</code>) and <strong>Cost Price</strong> (<code>cost</code>).</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="/a/{{.Account.Slug}}/panel/prices?type=all{{if $query}}&amp;q={{$query}}{{end}}" class="btn btn-sm {{if eq $priceType "all"}}btn-primary{{else}}btn-secondary{{end}}">All Price Types</a>
+    <a href="/a/{{.Account.Slug}}/panel/prices?type=sales{{if $query}}&amp;q={{$query}}{{end}}" class="btn btn-sm {{if eq $priceType "sales"}}btn-primary{{else}}btn-secondary{{end}}">Sales Prices</a>
+    <a href="/a/{{.Account.Slug}}/panel/prices?type=cost{{if $query}}&amp;q={{$query}}{{end}}" class="btn btn-sm {{if eq $priceType "cost"}}btn-primary{{else}}btn-secondary{{end}}">Cost Prices</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>
+      {{if eq $priceType "sales"}}Sales Price List (<code>sales</code>)
+      {{else if eq $priceType "cost"}}Cost Price List (<code>cost</code>)
+      {{else}}Sales &amp; Cost Price Matrix
+      {{end}}
+    </h3>
+    <form method="get" action="/a/{{.Account.Slug}}/panel/prices" style="display:flex; gap:8px; margin:0;">
+      <input type="hidden" name="type" value="{{$priceType}}" />
+      <input type="text" name="q" value="{{$query}}" placeholder="Search SKU, barcode, or name..." style="width:260px;" />
+      <button type="submit" class="btn btn-sm btn-secondary">Search</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Product Name</th>
+          {{if eq $priceType "all"}}
+            <th class="text-right">Cost Price (<span class="mono">cost</span>)</th>
+            <th class="text-right">Sales Price (<span class="mono">sales</span>)</th>
+            <th class="text-right">Margin</th>
+          {{else if eq $priceType "sales"}}
+            <th class="text-right">Sales Price (<span class="mono">sales</span>)</th>
+          {{else}}
+            <th class="text-right">Cost Price (<span class="mono">cost</span>)</th>
+          {{end}}
+          {{if .Account.IsAdmin}}
+            <th class="text-right">Update Price</th>
+          {{end}}
+        </tr>
+      </thead>
+      <tbody>
+        {{range $prices}}
+        <tr>
+          <td class="mono">
+            <strong>{{.ProductID}}</strong>
+            <div class="text-muted" style="font-size:11px;">{{.Barcode}}</div>
+          </td>
+          <td>
+            <div><strong>{{.Name}}</strong></div>
+            <div class="text-muted" style="font-size:12px;">{{.Category}} &middot; {{.Unit}}</div>
+          </td>
+
+          {{if eq $priceType "all"}}
+            <td class="text-right mono">{{money $.Account.Currency .CostPrice}}</td>
+            <td class="text-right mono"><strong>{{money $.Account.Currency .SellPrice}}</strong></td>
+            <td class="text-right mono">
+              <span class="{{if lt .MarginAmt 0.0}}text-danger{{else}}text-success{{end}}">
+                {{money $.Account.Currency .MarginAmt}} ({{pct .MarginPct}})
+              </span>
+            </td>
+          {{else if eq $priceType "sales"}}
+            <td class="text-right mono"><strong>{{money $.Account.Currency .SellPrice}}</strong></td>
+          {{else}}
+            <td class="text-right mono"><strong>{{money $.Account.Currency .CostPrice}}</strong></td>
+          {{end}}
+
+          {{if $.Account.IsAdmin}}
+          <td class="text-right" style="white-space:nowrap;">
+            {{if eq $priceType "all"}}
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/prices/{{.ProductPK}}" style="display:inline-flex; gap:6px; align-items:center;">
+              <input type="hidden" name="price_type" value="both" />
+              <input type="hidden" name="return_type" value="all" />
+              <input type="number" step="0.01" min="0" name="cost_price" value="{{printf "%.2f" .CostPrice}}" aria-label="Cost price" title="Cost price" style="width:86px; padding:4px 6px;" />
+              <input type="number" step="0.01" min="0" name="sales_price" value="{{printf "%.2f" .SellPrice}}" aria-label="Sales price" title="Sales price" style="width:86px; padding:4px 6px;" />
+              <button type="submit" class="btn btn-sm btn-primary">Save</button>
+            </form>
+            {{else}}
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/prices/{{.ProductPK}}" style="display:inline-flex; gap:6px; align-items:center;">
+              <input type="hidden" name="price_type" value="{{$priceType}}" />
+              <input type="hidden" name="return_type" value="{{$priceType}}" />
+              <input type="number" step="0.01" min="0" name="amount" value="{{printf "%.2f" .Amount}}" style="width:96px; padding:4px 6px;" />
+              <button type="submit" class="btn btn-sm btn-primary">Update</button>
+            </form>
+            {{end}}
+          </td>
+          {{end}}
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="text-muted">No matching products.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

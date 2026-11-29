@@ -1,0 +1,42 @@
+{{define "content"}}
+<div class="card auth-card">
+  <h2 style="margin-top:0;">Create Inventory Account</h2>
+  <form method="post" action="/signup">
+    <div class="form-group">
+      <label for="full_name">Your Name</label>
+      <input id="full_name" type="text" name="full_name" required="required" placeholder="Jane Doe" />
+    </div>
+    <div class="form-group">
+      <label for="email">Work Email</label>
+      <input id="email" type="email" name="email" required="required" placeholder="jane@acme.com" />
+    </div>
+    <div class="form-group">
+      <label for="password">Password (min 6 chars)</label>
+      <input id="password" type="password" name="password" minlength="6" required="required" />
+    </div>
+    <div class="form-group">
+      <label for="account_name">Inventory Account / Company Name</label>
+      <input id="account_name" type="text" name="account_name" required="required" placeholder="Acme Warehouse" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="slug">Account Slug (URL)</label>
+        <input id="slug" type="text" name="slug" placeholder="acme-warehouse" />
+      </div>
+      <div class="form-group">
+        <label for="currency">Currency</label>
+        <select id="currency" name="currency">
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="CAD">CAD</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary btn-block">Launch Inventory Account</button>
+  </form>
+  <p style="margin-top:16px; font-size:13px; text-align:center;">
+    Already have an account? <a href="/login">Sign in</a>
+  </p>
+</div>
+{{end}}

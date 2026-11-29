@@ -1,0 +1,107 @@
+{{define "content"}}
+{{$docType := index .Data "DocType"}}
+{{$title := index .Data "Title"}}
+{{$docs := index .Data "Docs"}}
+
+<div class="page-header">
+  <div>
+    <h1>{{$title}}</h1>
+    <div class="text-muted" style="font-size:13px; margin-top:4px;">Scope: <strong>{{.ActiveWarehouseName}}</strong></div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    {{if and .Account.IsAdmin (gt (len .Warehouses) 1)}}
+    <form method="get" action="/a/{{.Account.Slug}}/panel/documents/{{$docType}}" style="margin:0;">
+      <select name="wh" onchange="this.form.submit()" aria-label="Filter by warehouse" style="width:auto; padding:8px 10px;">
+        <option value="0" {{if eq .ActiveWarehouseID 0}}selected="selected"{{end}}>All Allowed Warehouses</option>
+        {{range .Warehouses}}
+        <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+    </form>
+    {{end}}
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary">Scan into {{docTitle $docType}} (PWA)</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>New {{docTitle $docType}}</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/documents/{{$docType}}">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Warehouse *</label>
+        <select name="warehouse_id" required="required">
+          {{range .Warehouses}}
+          <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Price Type *</label>
+        <select name="price_type">
+          <option value="cost" selected="selected">Cost Price (cost)</option>
+          <option value="sales">Sales Price (sales)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Supplier</label>
+        <input type="text" name="supplier" placeholder="Acme Distributors" />
+      </div>
+      <div class="form-group">
+        <label>Reference / PO #</label>
+        <input type="text" name="reference" placeholder="REF-1042" />
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <input type="text" name="notes" placeholder="Optional delivery or order notes" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create {{docTitle $docType}}</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>All {{$title}}</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Document #</th>
+          <th>Warehouse</th>
+          <th>Price Type</th>
+          <th>Status</th>
+          <th>Supplier</th>
+          <th class="text-right">Lines</th>
+          <th class="text-right">Total Qty</th>
+          <th class="text-right">Total Value</th>
+          <th>Created</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $docs}}
+        <tr>
+          <td class="mono"><strong>{{.DocNumber}}</strong></td>
+          <td>{{if .WarehouseName}}{{.WarehouseName}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td><span class="badge badge-draft">{{priceTypeLabel .PriceType}}</span></td>
+          <td><span class="badge badge-{{.Status}}">{{.Status}}</span></td>
+          <td>{{if .Supplier}}{{.Supplier}}{{else}}<span class="text-muted">—</span>{{end}}</td>
+          <td class="text-right">{{.LineCount}}</td>
+          <td class="text-right">{{.TotalQty}}</td>
+          <td class="text-right"><strong>{{money $.Account.Currency .TotalAmt}}</strong></td>
+          <td class="text-muted" style="font-size:13px;">{{formatDate .CreatedAt}}</td>
+          <td class="text-right">
+            <a href="/a/{{$.Account.Slug}}/panel/documents/view/{{.ID}}" class="btn btn-sm btn-secondary">Open</a>
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="10" class="text-muted">No {{$title}} yet.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

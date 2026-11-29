@@ -1,0 +1,119 @@
+{{define "content"}}
+{{$stats := index .Data "Stats"}}
+{{$products := index .Data "Products"}}
+{{$pwaURL := index .Data "PWAURL"}}
+
+<div class="page-header">
+  <div>
+    <h1>{{.Account.Name}} — Control Panel</h1>
+    <div class="text-muted" style="font-size:13px; margin-top:4px;">Scope: <strong>{{.ActiveWarehouseName}}</strong></div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    {{if and .Account.IsAdmin (gt (len .Warehouses) 1)}}
+    <form method="get" action="/a/{{.Account.Slug}}/panel" style="margin:0;">
+      <select name="wh" onchange="this.form.submit()" aria-label="Filter by warehouse" style="width:auto; padding:8px 10px;">
+        <option value="0" {{if eq .ActiveWarehouseID 0}}selected="selected"{{end}}>All Allowed Warehouses</option>
+        {{range .Warehouses}}
+        <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+    </form>
+    {{end}}
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary">Open PWA Scanner &rarr;</a>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:20px;">
+  <div class="kpi">
+    <div class="kpi-label">Total Products</div>
+    <div class="kpi-value">{{$stats.TotalProducts}}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Stock Units ({{$stats.WarehouseCount}} WH)</div>
+    <div class="kpi-value">{{$stats.TotalStockUnits}}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Inventory Value (Cost)</div>
+    <div class="kpi-value">{{money .Account.Currency $stats.InventoryValue}}</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-label">Inventory Value (Sales)</div>
+    <div class="kpi-value text-success">{{money .Account.Currency $stats.SalesValue}}</div>
+  </div>
+</div>
+
+<div class="grid-4" style="margin-bottom:20px;">
+  <div class="card">
+    <div class="kpi-label">Low Stock Alerts</div>
+    <div class="kpi-value {{if gt $stats.LowStockProducts 0}}text-danger{{end}}" style="margin-bottom:10px;">{{$stats.LowStockProducts}}</div>
+    <a href="/a/{{.Account.Slug}}/panel/products" class="btn btn-sm btn-secondary">Review Stock &rarr;</a>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Open Purchase Orders</div>
+    <div class="kpi-value" style="margin-bottom:10px;">{{$stats.OpenPurchaseOrders}}</div>
+    <a href="/a/{{.Account.Slug}}/panel/documents/purchase_order" class="btn btn-sm btn-secondary">Manage POs &rarr;</a>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Draft Goods In</div>
+    <div class="kpi-value" style="margin-bottom:10px;">{{$stats.DraftGoodsIn}}</div>
+    <a href="/a/{{.Account.Slug}}/panel/documents/goods_in" class="btn btn-sm btn-secondary">Receive Goods In &rarr;</a>
+  </div>
+  <div class="card">
+    <div class="kpi-label">Open Inventory Counts</div>
+    <div class="kpi-value" style="margin-bottom:10px;">{{$stats.OpenCounts}}</div>
+    <a href="/a/{{.Account.Slug}}/panel/counts" class="btn btn-sm btn-secondary">Review Counts &rarr;</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Account PWA Scanner Link</h2>
+  </div>
+  <p class="text-muted" style="margin-top:0;">Share this URL with warehouse users to install the account-scoped PWA barcode scanner on phones or handheld terminals:</p>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <code class="mono" style="background:#f1f5f9; padding:8px 12px; border-radius:8px; flex:1;">{{$pwaURL}}</code>
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary btn-sm">Launch PWA</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2>Recent Products ({{.ActiveWarehouseName}})</h2>
+    <a href="/a/{{.Account.Slug}}/panel/products" class="btn btn-sm btn-secondary">View All Products</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Barcode</th>
+          <th>Name</th>
+          <th class="text-right">Cost Price</th>
+          <th class="text-right">Sales Price</th>
+          <th class="text-right">Stock</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $products}}
+        <tr>
+          <td class="mono"><strong>{{.ProductID}}</strong></td>
+          <td class="mono">{{.Barcode}}</td>
+          <td>{{.Name}}</td>
+          <td class="text-right">{{money $.Account.Currency .CostPrice}}</td>
+          <td class="text-right"><strong>{{money $.Account.Currency .SellPrice}}</strong></td>
+          <td class="text-right">
+            {{if le .StockQty .MinStock}}
+              <span class="badge badge-low">{{.StockQty}} {{.Unit}}</span>
+            {{else}}
+              <span class="badge badge-ok">{{.StockQty}} {{.Unit}}</span>
+            {{end}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="text-muted">No products yet. Add your first product in the Products section.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

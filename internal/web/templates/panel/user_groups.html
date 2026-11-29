@@ -1,0 +1,167 @@
+{{define "content"}}
+{{$groups := index .Data "Groups"}}
+
+<div class="page-header">
+  <div>
+    <h1>User Groups &amp; Scanner Permissions</h1>
+    <p class="text-muted" style="margin:4px 0 0; font-size:14px;">Configure which PWA Scanner modules and Scan Price fields are visible for each Standard User group.</p>
+  </div>
+  <a href="/a/{{.Account.Slug}}/panel/users" class="btn btn-secondary">Manage Users &rarr;</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Create User Group</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/user-groups">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Group Name *</label>
+        <input type="text" name="name" required="required" placeholder="Floor Price Checkers" />
+      </div>
+      <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:6px;">
+        <label style="display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer;">
+          <input type="checkbox" name="is_default" value="1" style="width:auto;" />
+          Set as default group for new standard users
+        </label>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-bottom:14px;">
+      <div class="form-group" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+        <label style="margin-bottom:8px;">Scanner App Modules (Show / Hide)</label>
+        <div style="display:flex; flex-wrap:wrap; gap:14px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="can_price_check" value="1" checked="checked" style="width:auto;" />
+            Scan Price
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="can_purchase_order" value="1" checked="checked" style="width:auto;" />
+            Purchase Order
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="can_goods_in" value="1" checked="checked" style="width:auto;" />
+            Goods In
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="can_stock_take" value="1" checked="checked" style="width:auto;" />
+            Stock Take
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px;">
+        <label style="margin-bottom:8px;">Scan Price Page Fields (Show / Hide)</label>
+        <div style="display:flex; flex-wrap:wrap; gap:14px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="show_sales_price" value="1" checked="checked" style="width:auto;" />
+            Sales Price
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="show_cost_price" value="1" checked="checked" style="width:auto;" />
+            Cost Price
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="show_warehouse_stock" value="1" checked="checked" style="width:auto;" />
+            Stock Level (Linked Warehouse)
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create User Group</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>User Groups ({{len $groups}})</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Group</th>
+          <th>Scanner Modules</th>
+          <th>Scan Price Fields</th>
+          <th class="text-right">Users</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $g := $groups}}
+        <tr>
+          <td colspan="5" style="padding:0;">
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/user-groups/{{$g.ID}}/update" style="margin:0;">
+              <div style="display:grid; grid-template-columns: 1.2fr 1.6fr 1.6fr 70px 140px; gap:12px; align-items:center; padding:12px 14px;">
+                <div>
+                  <input type="text" name="name" value="{{$g.Name}}" required="required" style="padding:5px 8px; font-weight:600; font-size:13px;" />
+                  <div style="margin-top:6px;">
+                    {{if $g.IsDefault}}
+                      <span class="badge badge-ok">Default</span>
+                    {{else}}
+                      <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:12px; font-weight:400; color:#64748b; cursor:pointer;">
+                        <input type="checkbox" name="is_default" value="1" style="width:auto;" />
+                        Make default
+                      </label>
+                    {{end}}
+                  </div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:8px 12px; font-size:12px;">
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="can_price_check" value="1" {{if $g.CanPriceCheck}}checked="checked"{{end}} style="width:auto;" />
+                    Scan Price
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="can_purchase_order" value="1" {{if $g.CanPurchaseOrder}}checked="checked"{{end}} style="width:auto;" />
+                    PO
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="can_goods_in" value="1" {{if $g.CanGoodsIn}}checked="checked"{{end}} style="width:auto;" />
+                    Goods In
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="can_stock_take" value="1" {{if $g.CanStockTake}}checked="checked"{{end}} style="width:auto;" />
+                    Stock Take
+                  </label>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:8px 12px; font-size:12px;">
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="show_sales_price" value="1" {{if $g.ShowSalesPrice}}checked="checked"{{end}} style="width:auto;" />
+                    Sales Price
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="show_cost_price" value="1" {{if $g.ShowCostPrice}}checked="checked"{{end}} style="width:auto;" />
+                    Cost Price
+                  </label>
+                  <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-weight:500; cursor:pointer;">
+                    <input type="checkbox" name="show_warehouse_stock" value="1" {{if $g.ShowWarehouseStock}}checked="checked"{{end}} style="width:auto;" />
+                    WH Stock
+                  </label>
+                </div>
+
+                <div class="text-right"><strong>{{$g.UserCount}}</strong></div>
+
+                <div class="text-right" style="display:flex; gap:6px; justify-content:flex-end;">
+                  <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                  {{if not $g.IsDefault}}
+                  <button type="submit" form="delete-group-{{$g.ID}}" class="btn btn-sm btn-secondary" onclick="return confirm('Delete user group {{$g.Name}}?');">Delete</button>
+                  {{end}}
+                </div>
+              </div>
+            </form>
+            {{if not $g.IsDefault}}
+            <form id="delete-group-{{$g.ID}}" method="post" action="/a/{{$.Account.Slug}}/panel/user-groups/{{$g.ID}}/delete" style="display:none;"></form>
+            {{end}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="5" class="text-muted">No user groups configured.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}

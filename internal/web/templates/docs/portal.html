@@ -1,0 +1,745 @@
+{{define "content"}}
+<style>
+  .docs-hero {
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border-radius: 14px;
+    padding: 32px 28px;
+    margin-bottom: 28px;
+    border: 1px solid #334155;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  }
+  .docs-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 14px;
+  }
+  .docs-hero h1 {
+    font-size: clamp(28px, 3.6vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin: 0 0 12px;
+    color: #ffffff;
+  }
+  .docs-hero p {
+    margin: 0 0 20px;
+    color: #cbd5e1;
+    font-size: 15px;
+    max-width: 720px;
+    line-height: 1.6;
+  }
+  .docs-endpoint-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .docs-endpoint-box {
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .docs-endpoint-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .docs-endpoint-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    color: #38bdf8;
+    word-break: break-all;
+  }
+
+  .docs-shell {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .docs-nav {
+    position: sticky;
+    top: 76px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .docs-nav-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .docs-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .docs-nav a {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 7px;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+  .docs-nav a:hover,
+  .docs-nav a:focus-visible {
+    background: #eff6ff;
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .docs-nav-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+
+  .docs-content {
+    min-width: 0;
+  }
+  .docs-section {
+    scroll-margin-top: 84px;
+    margin-bottom: 24px;
+  }
+  .docs-section h2 {
+    font-size: clamp(22px, 2.4vw, 28px);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    margin: 0 0 8px;
+    color: #0f172a;
+  }
+  .docs-section h3 {
+    font-size: 17px;
+    margin: 20px 0 8px;
+    color: #0f172a;
+  }
+  .docs-lead {
+    color: #475569;
+    margin: 0 0 16px;
+    font-size: 15px;
+  }
+  .docs-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .docs-mini-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px 16px;
+  }
+  .docs-mini-card h4 {
+    margin: 0 0 6px;
+    font-size: 14.5px;
+    color: #0f172a;
+  }
+  .docs-mini-card p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #475569;
+  }
+
+  .docs-pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.8px;
+    line-height: 1.55;
+    margin: 10px 0 16px;
+  }
+  .docs-pre code {
+    font-family: inherit;
+    color: inherit;
+    background: transparent;
+    padding: 0;
+  }
+  .docs-inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    padding: 1px 6px;
+    color: #0f172a;
+  }
+
+  .docs-callout {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    color: #1e3a8a;
+  }
+  .docs-callout strong { color: #0f172a; }
+
+  .docs-steps {
+    margin: 10px 0 16px;
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #334155;
+    font-size: 14px;
+  }
+  .docs-prompts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px;
+    margin: 12px 0 6px;
+  }
+  .docs-prompt-chip {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .docs-prompt-chip span {
+    display: block;
+    font-size: 11px;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .http-method {
+    display: inline-block;
+    min-width: 56px;
+    text-align: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+  .http-get { background: #dbeafe; color: #1d4ed8; }
+  .http-post { background: #dcfce7; color: #15803d; }
+  .http-put { background: #fef3c7; color: #b45309; }
+  .http-delete { background: #fee2e2; color: #b91c1c; }
+
+  .pill-ro { background: #dcfce7; color: #166534; }
+  .pill-wr { background: #dbeafe; color: #1e40af; }
+  .pill-dest { background: #fee2e2; color: #991b1b; }
+  .pill-adm { background: #fef3c7; color: #92400e; }
+
+  @media (max-width: 900px) {
+    .docs-shell {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .docs-nav {
+      position: static;
+    }
+    .docs-nav ul {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .docs-hero {
+      padding: 24px 18px;
+    }
+  }
+</style>
+
+<section class="docs-hero">
+  <div class="docs-hero-eyebrow">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="16 18 22 12 16 6"></polyline>
+      <polyline points="8 6 2 12 8 18"></polyline>
+    </svg>
+    <span>REST API v1 &middot; OpenAPI 3.1 &middot; MCP over OAuth 2.1</span>
+  </div>
+  <h1>StockSlip Developer Portal</h1>
+  <p>
+    Connect ERPs, e-commerce backends, warehouse automations, ChatGPT, and Claude Code directly to your
+    StockSlip workspace. Every API call and MCP tool enforces tenant isolation, warehouse scope, and
+    user-group price visibility automatically.
+  </p>
+  <div class="docs-endpoint-strip">
+    <div class="docs-endpoint-box">
+      <div class="docs-endpoint-label">REST API Base URL</div>
+      <div class="docs-endpoint-val">{{.Data.BaseURL}}/api/v1</div>
+    </div>
+    <div class="docs-endpoint-box">
+      <div class="docs-endpoint-label">Streamable HTTP MCP Server</div>
+      <div class="docs-endpoint-val">{{.Data.BaseURL}}/mcp</div>
+    </div>
+    <div class="docs-endpoint-box">
+      <div class="docs-endpoint-label">Live OpenAPI 3.1 Spec</div>
+      <div class="docs-endpoint-val"><a href="/api/v1/openapi.json" style="color:#4ade80;">{{.Data.BaseURL}}/api/v1/openapi.json</a></div>
+    </div>
+  </div>
+</section>
+
+<div class="docs-shell">
+  <aside class="docs-nav" aria-label="Documentation sections">
+    <p class="docs-nav-title">On This Page</p>
+    <ul>
+      <li><a href="#quickstart">Quickstart &amp; Auth</a></li>
+      <li><a href="#mcp">MCP Server (ChatGPT &amp; Claude)</a></li>
+      <li><a href="#mcp-tools">Sales-Floor MCP Tools</a></li>
+      <li><a href="#rest-api">REST API (/api/v1/*)</a></li>
+      <li><a href="#curl-examples">cURL Examples</a></li>
+      <li><a href="#openapi">OpenAPI 3.1 Download</a></li>
+    </ul>
+    <div class="docs-nav-divider"></div>
+    <a href="/api/v1/openapi.json" class="btn btn-sm btn-primary btn-block" download="stockslip-openapi.json">Download OpenAPI JSON</a>
+  </aside>
+
+  <div class="docs-content">
+    <!-- 1. Quickstart & Auth -->
+    <section id="quickstart" class="card docs-section">
+      <h2>Quickstart &amp; Authentication</h2>
+      <p class="docs-lead">
+        All <span class="docs-inline-code">/api/v1/*</span> and <span class="docs-inline-code">/mcp</span> requests authenticate with a
+        Bearer token in the <span class="docs-inline-code">Authorization</span> header.
+      </p>
+
+      <div class="docs-grid-2">
+        <div class="docs-mini-card">
+          <h4>1. Workspace API Keys (<span class="mono">ss_live_...</span>)</h4>
+          <p>
+            Best for ERP sync scripts, webhooks, CI jobs, and headless MCP clients. Generate keys in
+            <strong>Control Panel &rarr; Settings &rarr; API Keys</strong>. The raw key is shown once and stored as a SHA-256 hash.
+          </p>
+        </div>
+        <div class="docs-mini-card">
+          <h4>2. OAuth 2.1 with PKCE (S256)</h4>
+          <p>
+            Best for interactive AI clients like <strong>ChatGPT</strong> and <strong>Claude Code</strong>. Clients auto-discover
+            <span class="docs-inline-code">/.well-known/oauth-protected-resource</span>, sign in with your StockSlip account, and let you choose a workspace.
+          </p>
+        </div>
+      </div>
+
+      <div class="docs-callout">
+        <strong>Automatic Tenant, Warehouse &amp; Price Enforcement:</strong>
+        Every API Key and OAuth token is bound to a single tenant workspace and user.
+        <span class="docs-inline-code">admin</span> members access their linked warehouses and admin routes (Users, User Groups, Prices, Suppliers, Warehouses).
+        <span class="docs-inline-code">standard</span> members are automatically scoped to their assigned warehouse and User Group
+        <span class="docs-inline-code">ScannerPermissions</span> (e.g., <span class="docs-inline-code">cost_price</span> is omitted whenever <span class="docs-inline-code">show_cost_price</span> is disabled).
+      </div>
+
+      <h3>Verify Your API Key</h3>
+      <pre class="docs-pre"><code>export STOCKSLIP_TOKEN="ss_live_your_secret_key"
+
+curl -sS "{{.Data.BaseURL}}/api/v1/warehouses" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Accept: application/json"</code></pre>
+    </section>
+
+    <!-- 2. MCP Server (ChatGPT & Claude Code) -->
+    <section id="mcp" class="card docs-section">
+      <h2>MCP Server: ChatGPT &amp; Claude Code</h2>
+      <p class="docs-lead">
+        StockSlip exposes a spec-compliant <strong>Streamable HTTP Model Context Protocol (MCP)</strong> server at
+        <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> backed by a built-in OAuth 2.1 Authorization Server
+        (RFC 9728, RFC 8414, RFC 7591 Dynamic Client Registration, and PKCE S256).
+      </p>
+
+      <div class="docs-callout">
+        <strong>HTTPS Requirement for Cloud AI Clients:</strong>
+        <strong>ChatGPT</strong> and <strong>Claude.ai / Claude Desktop</strong> connect from OpenAI&rsquo;s and Anthropic&rsquo;s cloud servers, so they require a <strong>public HTTPS URL</strong> (e.g. your production domain or an HTTPS tunnel like ngrok / Cloudflare Tunnel). <strong>Claude Code (CLI)</strong> runs locally and can connect directly to <span class="docs-inline-code">http://localhost:8080/mcp</span> during local development.
+      </div>
+
+      <h3>1. Connect in ChatGPT (Custom MCP Connector)</h3>
+      <ol class="docs-steps">
+        <li><strong>Enable Developer Mode:</strong> Open ChatGPT (Plus, Pro, Business, Enterprise, or Edu) &rarr; click your profile &rarr; <strong>Settings &rarr; Apps / Connectors</strong> (or <strong>Security and login</strong>) &rarr; <strong>Advanced settings</strong> &rarr; toggle <strong>Developer mode</strong> ON.</li>
+        <li><strong>Add Custom MCP Server:</strong> Open <strong>Apps / Plugins</strong>, click <strong>+</strong> (or <strong>Add custom MCP server</strong> / <strong>Create an MCP app</strong>), and enter:
+          <ul style="margin:6px 0 0; padding-left:18px;">
+            <li><strong>Name:</strong> <span class="docs-inline-code">StockSlip</span></li>
+            <li><strong>MCP Server URL:</strong> <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(must be public HTTPS)</em></li>
+            <li><strong>Authentication:</strong> <strong>OAuth</strong> (leave client ID/secret blank &mdash; ChatGPT auto-discovers <span class="docs-inline-code">/.well-known/oauth-protected-resource</span> and registers via <span class="docs-inline-code">/oauth/register</span>).</li>
+          </ul>
+        </li>
+        <li>Review the Developer Mode prompt, confirm <strong>I understand and want to continue</strong>, and click <strong>Create</strong>.</li>
+        <li><strong>Install &amp; Authenticate:</strong> Install the app, sign in with your StockSlip account, select the target <strong>Workspace</strong> on the consent screen, and click <strong>Approve</strong>.</li>
+        <li><strong>Use in Chat:</strong> Enable <strong>StockSlip</strong> in the chat composer&rsquo;s tools menu and start asking live inventory questions. If you add new tools later, click <strong>Refresh</strong> in the app&rsquo;s settings page.</li>
+      </ol>
+
+      <div class="docs-prompts">
+        <div class="docs-prompt-chip">
+          <span>Sales Floor Variant Check</span>
+          &ldquo;Do we have Cotton Crew T-Shirt in Navy L? If not, which sizes or colors are in stock?&rdquo;
+        </div>
+        <div class="docs-prompt-chip">
+          <span>Multi-Warehouse Lookup</span>
+          &ldquo;Check price and stock for barcode 4006381440042 across all my warehouses.&rdquo;
+        </div>
+        <div class="docs-prompt-chip">
+          <span>Draft Purchase Order</span>
+          &ldquo;Create a draft Purchase Order for Main Warehouse and add 20 units of SKU-2001-NVY-L.&rdquo;
+        </div>
+      </div>
+
+      <h3>2. Connect in Claude.ai &amp; Claude Desktop (Custom Connector)</h3>
+      <ol class="docs-steps">
+        <li>Open <strong>Claude.ai</strong> (web/mobile) or <strong>Claude Desktop</strong> &rarr; <strong>Settings &rarr; Customize &rarr; Connectors</strong> (or <strong>Connectors</strong>).</li>
+        <li>Click <strong>+</strong> / <strong>Add custom connector</strong>.</li>
+        <li>Set <strong>Name</strong> to <span class="docs-inline-code">StockSlip</span> and <strong>Server URL</strong> to <span class="docs-inline-code">{{.Data.BaseURL}}/mcp</span> <em>(must be public HTTPS)</em>.</li>
+        <li>Click <strong>Add / Save</strong>, then complete the OAuth 2.1 sign-in and pick your StockSlip <strong>Workspace</strong> on the consent page.</li>
+        <li>Toggle <strong>StockSlip</strong> on from the <strong>+</strong> (tools) menu inside any Claude chat.</li>
+      </ol>
+
+      <h3>3. Connect in Claude Code (CLI &mdash; OAuth 2.1)</h3>
+      <ol class="docs-steps">
+        <li>Register the remote HTTP MCP server from your terminal (add <span class="docs-inline-code">--scope user</span> to make it available across all projects, or <span class="docs-inline-code">--scope project</span> to share <span class="docs-inline-code">.mcp.json</span> with your team):
+          <pre class="docs-pre"><code>claude mcp add --transport http --scope user stockslip {{.Data.BaseURL}}/mcp</code></pre>
+        </li>
+        <li>Launch <span class="docs-inline-code">claude</span> and run <span class="docs-inline-code">/mcp</span>. Select <strong>stockslip</strong> to open your browser, sign in to StockSlip, pick a workspace, and approve access.</li>
+        <li>Verify connection status anytime with <span class="docs-inline-code">claude mcp list</span> (shows <span class="docs-inline-code">&#10003; Connected</span>). On headless/SSH machines without a local browser, run <span class="docs-inline-code">claude mcp login stockslip --no-browser</span>.</li>
+      </ol>
+
+      <h3>Alternative: Claude Code with a Static API Key</h3>
+      <p class="text-muted" style="font-size:13.5px; margin-top:0;">
+        For CI pipelines or headless automation where browser OAuth is unavailable, pass a workspace API key directly:
+      </p>
+      <pre class="docs-pre"><code>claude mcp add --transport http stockslip {{.Data.BaseURL}}/mcp \
+  --header "Authorization: Bearer ss_live_your_secret_key"</code></pre>
+
+      <h3>OAuth 2.1 Discovery Endpoints</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Standard</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">GET /.well-known/oauth-protected-resource</td>
+              <td>RFC 9728</td>
+              <td>Advertises resource URL and authorization server for <span class="docs-inline-code">/mcp</span>.</td>
+            </tr>
+            <tr>
+              <td class="mono">GET /.well-known/oauth-authorization-server</td>
+              <td>RFC 8414</td>
+              <td>Lists authorization, token, and DCR endpoints plus <span class="docs-inline-code">S256</span> PKCE support.</td>
+            </tr>
+            <tr>
+              <td class="mono">POST /oauth/register</td>
+              <td>RFC 7591</td>
+              <td>Dynamic Client Registration for ChatGPT, Claude Code, and MCP inspectors.</td>
+            </tr>
+            <tr>
+              <td class="mono">GET / POST /oauth/authorize</td>
+              <td>OAuth 2.1</td>
+              <td>Workspace picker &amp; consent screen returning <span class="docs-inline-code">code</span>, <span class="docs-inline-code">state</span>, and <span class="docs-inline-code">iss</span>.</td>
+            </tr>
+            <tr>
+              <td class="mono">POST /oauth/token</td>
+              <td>OAuth 2.1</td>
+              <td>Exchanges PKCE auth code or refresh token for opaque Bearer access tokens.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Sales-Floor MCP Tools Reference -->
+    <section id="mcp-tools" class="card docs-section">
+      <h2>Sales-Floor &amp; Operations MCP Tools</h2>
+      <p class="docs-lead">
+        All 16 tools are exposed via JSON-RPC 2.0 (<span class="docs-inline-code">tools/list</span> and <span class="docs-inline-code">tools/call</span>)
+        with explicit <span class="docs-inline-code">readOnlyHint</span> and <span class="docs-inline-code">destructiveHint</span> annotations.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tool Name</th>
+              <th>Mode</th>
+              <th>Key Parameters</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">get_store_context</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">&mdash;</td>
+              <td>Returns active workspace, currency, caller role, allowed warehouses, and scanner permissions.</td>
+            </tr>
+            <tr>
+              <td class="mono">check_product_price_and_stock</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">code, warehouse_id?</td>
+              <td>Exact barcode/SKU lookup returning size, color, permitted prices, warehouse stock, and sibling variants.</td>
+            </tr>
+            <tr>
+              <td class="mono">find_product_variants</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">query, warehouse_id?</td>
+              <td>Returns a Color &times; Size availability matrix across allowed warehouses for a product name, SKU, or barcode.</td>
+            </tr>
+            <tr>
+              <td class="mono">search_catalog</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">query?, category?, size?, color?, warehouse_id?, in_stock_only?, low_stock_only?, min_price?, max_price?</td>
+              <td>Filtered product search for sales-floor recommendations and restock triage.</td>
+            </tr>
+            <tr>
+              <td class="mono">get_warehouse_summary</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">warehouse_id?</td>
+              <td>Dashboard KPIs (SKU count, low stock, open POs, draft Goods In, open Counts).</td>
+            </tr>
+            <tr>
+              <td class="mono">list_batches</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">doc_type?, warehouse_id?</td>
+              <td>Lists Purchase Orders, Goods In batches, or Inventory Counts within allowed warehouses.</td>
+            </tr>
+            <tr>
+              <td class="mono">get_batch_details</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">batch_type, id</td>
+              <td>Fetches line items, scanned quantities, and totals for a PO, Goods In, or Count.</td>
+            </tr>
+            <tr>
+              <td class="mono">create_batch</td>
+              <td><span class="badge pill-wr">Write</span></td>
+              <td class="mono">batch_type, warehouse_id?, supplier?, reference?, notes?</td>
+              <td>Creates a new draft Purchase Order, Goods In batch, or open Inventory Count.</td>
+            </tr>
+            <tr>
+              <td class="mono">scan_batch_item</td>
+              <td><span class="badge pill-wr">Write</span></td>
+              <td class="mono">batch_type, id, code, qty?</td>
+              <td>Scans/adds a barcode or SKU into an open draft PO, Goods In, or Inventory Count.</td>
+            </tr>
+            <tr>
+              <td class="mono">submit_purchase_order</td>
+              <td><span class="badge pill-wr">Write</span></td>
+              <td class="mono">id</td>
+              <td>Transitions a draft Purchase Order to <span class="docs-inline-code">submitted</span>.</td>
+            </tr>
+            <tr>
+              <td class="mono">post_goods_in</td>
+              <td><span class="badge pill-dest">Destructive</span></td>
+              <td class="mono">id</td>
+              <td>Posts a draft Goods In batch and increments live <span class="docs-inline-code">warehouse_stock</span>.</td>
+            </tr>
+            <tr>
+              <td class="mono">apply_inventory_count</td>
+              <td><span class="badge pill-dest">Destructive</span></td>
+              <td class="mono">id</td>
+              <td>Applies an open Inventory Count and reconciles live warehouse stock to counted quantities.</td>
+            </tr>
+            <tr>
+              <td class="mono">create_product</td>
+              <td><span class="badge pill-wr">Write</span></td>
+              <td class="mono">product_id, name, barcode?, category?, size?, color?, unit?, cost_price?, sell_price?, min_stock?</td>
+              <td>Creates a new SKU in the catalog including optional size and color attributes.</td>
+            </tr>
+            <tr>
+              <td class="mono">update_product_price</td>
+              <td><span class="badge pill-adm">Admin</span></td>
+              <td class="mono">product_id, price_type, amount</td>
+              <td>Upserts <span class="docs-inline-code">sales</span> or <span class="docs-inline-code">cost</span> price (Admin only).</td>
+            </tr>
+            <tr>
+              <td class="mono">list_suppliers</td>
+              <td><span class="badge pill-ro">Read-Only</span></td>
+              <td class="mono">&mdash;</td>
+              <td>Lists workspace suppliers for Purchase Order and Goods In workflows.</td>
+            </tr>
+            <tr>
+              <td class="mono">create_supplier</td>
+              <td><span class="badge pill-adm">Admin</span></td>
+              <td class="mono">code, name, email?, phone?, address?, notes?</td>
+              <td>Creates a new supplier record (Admin only).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. REST API Reference -->
+    <section id="rest-api" class="card docs-section">
+      <h2>REST API (<span class="mono">/api/v1/*</span>) Reference</h2>
+      <p class="docs-lead">
+        All endpoints accept and return JSON (<span class="docs-inline-code">application/json</span>).
+        Errors return a standard JSON envelope <span class="docs-inline-code">{"error": "...", "message": "..."}</span>
+        with HTTP status <span class="docs-inline-code">400</span>, <span class="docs-inline-code">401</span>, <span class="docs-inline-code">403</span>, or <span class="docs-inline-code">404</span>.
+      </p>
+
+      <h3>Batches (Purchase Orders &amp; Goods In)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/batches</td><td>Standard+</td><td>List batches. Query: <span class="docs-inline-code">doc_type</span>, <span class="docs-inline-code">warehouse_id</span>.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/batches</td><td>Standard+</td><td>Create draft Purchase Order or Goods In batch.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/batches/{id}</td><td>Standard+</td><td>Get batch header and scanned line items.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/batches/{id}/scan</td><td>Standard+</td><td>Scan barcode/SKU (<span class="docs-inline-code">code</span>, <span class="docs-inline-code">qty</span>) into draft batch.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span></td><td class="mono">/api/v1/batches/{id}/lines/{lineId}</td><td>Standard+</td><td>Set line quantity (<span class="docs-inline-code">0</span> removes line).</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/batches/{id}/submit</td><td>Standard+</td><td>Submit a draft Purchase Order.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/batches/{id}/post</td><td>Standard+</td><td>Post a draft Goods In batch and increment warehouse stock.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Inventory Counts</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/counts</td><td>Standard+</td><td>List inventory counts. Query: <span class="docs-inline-code">warehouse_id</span>.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/counts</td><td>Standard+</td><td>Create an open inventory count session.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/counts/{id}</td><td>Standard+</td><td>Get count lines, system quantities, and variances.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/counts/{id}/scan</td><td>Standard+</td><td>Scan barcode/SKU into an open count.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span></td><td class="mono">/api/v1/counts/{id}/lines/{lineId}</td><td>Standard+</td><td>Set <span class="docs-inline-code">counted_qty</span> for a count line.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/counts/{id}/apply</td><td>Standard+</td><td>Finalize and reconcile warehouse stock to counted quantities.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Products, Variants &amp; Prices</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/products</td><td>Standard+</td><td>List/search products (<span class="docs-inline-code">?q=</span>, <span class="docs-inline-code">?warehouse_id=</span>).</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/products</td><td>Standard+</td><td>Create product including <span class="docs-inline-code">size</span> and <span class="docs-inline-code">color</span>.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/products/lookup</td><td>Standard+</td><td>Lookup by <span class="docs-inline-code">?code=</span> &amp; <span class="docs-inline-code">?warehouse_id=</span>; returns <span class="docs-inline-code">product</span> + sibling <span class="docs-inline-code">variants</span>.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span></td><td class="mono">/api/v1/products/{id}</td><td>Standard+</td><td>Update product attributes (including size &amp; color).</td></tr>
+            <tr><td><span class="http-method http-delete">DELETE</span></td><td class="mono">/api/v1/products/{id}</td><td><span class="badge pill-adm">Admin</span></td><td>Delete a product from the catalog.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/products/{id}/prices</td><td>Standard+</td><td>List permitted <span class="docs-inline-code">sales</span> and <span class="docs-inline-code">cost</span> prices.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span></td><td class="mono">/api/v1/products/{id}/prices/{priceType}</td><td><span class="badge pill-adm">Admin</span></td><td>Upsert <span class="docs-inline-code">sales</span> or <span class="docs-inline-code">cost</span> price atomically.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Warehouses, Suppliers, Users &amp; User Groups</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Method</th><th>Path</th><th>Access</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/warehouses</td><td>Standard+</td><td>List accessible warehouses.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/warehouses</td><td><span class="badge pill-adm">Admin</span></td><td>Create warehouse.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span> / <span class="http-method http-delete">DELETE</span></td><td class="mono">/api/v1/warehouses/{id}</td><td><span class="badge pill-adm">Admin</span></td><td>Update or delete a non-default warehouse.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span></td><td class="mono">/api/v1/suppliers</td><td>Standard+</td><td>List workspace suppliers.</td></tr>
+            <tr><td><span class="http-method http-post">POST</span></td><td class="mono">/api/v1/suppliers</td><td><span class="badge pill-adm">Admin</span></td><td>Create supplier.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span> / <span class="http-method http-delete">DELETE</span></td><td class="mono">/api/v1/suppliers/{id}</td><td><span class="badge pill-adm">Admin</span></td><td>Update or delete a supplier.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span> / <span class="http-method http-post">POST</span></td><td class="mono">/api/v1/users</td><td><span class="badge pill-adm">Admin</span></td><td>List or create workspace users.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span> / <span class="http-method http-delete">DELETE</span></td><td class="mono">/api/v1/users/{id}</td><td><span class="badge pill-adm">Admin</span></td><td>Update role/warehouses/group or remove user.</td></tr>
+            <tr><td><span class="http-method http-get">GET</span> / <span class="http-method http-post">POST</span></td><td class="mono">/api/v1/user-groups</td><td><span class="badge pill-adm">Admin</span></td><td>List or create scanner permission groups.</td></tr>
+            <tr><td><span class="http-method http-put">PUT</span> / <span class="http-method http-delete">DELETE</span></td><td class="mono">/api/v1/user-groups/{id}</td><td><span class="badge pill-adm">Admin</span></td><td>Update or delete a non-default user group.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Concrete cURL Examples -->
+    <section id="curl-examples" class="card docs-section">
+      <h2>Concrete cURL Examples</h2>
+
+      <h3>Look Up a Product &amp; Sibling Size/Color Variants</h3>
+      <pre class="docs-pre"><code>curl -sS "{{.Data.BaseURL}}/api/v1/products/lookup?code=4006381440042&amp;warehouse_id=1" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN"</code></pre>
+
+      <h3>Create a Goods In Batch, Scan Items &amp; Post Stock</h3>
+      <pre class="docs-pre"><code># 1. Create a draft Goods In batch
+BATCH_ID=$(curl -sS -X POST "{{.Data.BaseURL}}/api/v1/batches" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "doc_type": "goods_in",
+    "warehouse_id": 1,
+    "price_type": "cost",
+    "supplier": "Acme Apparel Supply",
+    "reference": "ASN-4021"
+  }' | jq -r '.id')
+
+# 2. Scan barcode into the draft batch
+curl -sS -X POST "{{.Data.BaseURL}}/api/v1/batches/${BATCH_ID}/scan" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "4006381440042", "qty": 12}'
+
+# 3. Post the Goods In batch (increments warehouse_stock atomically)
+curl -sS -X POST "{{.Data.BaseURL}}/api/v1/batches/${BATCH_ID}/post" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN"</code></pre>
+
+      <h3>Create a Warehouse, Supplier &amp; Admin User</h3>
+      <pre class="docs-pre"><code># Create a warehouse (Admin)
+curl -sS -X POST "{{.Data.BaseURL}}/api/v1/warehouses" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "WH-EAST", "name": "East Distribution", "address": "42 Harbor Rd"}'
+
+# Create a supplier (Admin)
+curl -sS -X POST "{{.Data.BaseURL}}/api/v1/suppliers" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "SUP-ACME", "name": "Acme Apparel Supply", "email": "orders@acme.example"}'
+
+# Add a standard floor associate scoped to Warehouse 1 (Admin)
+curl -sS -X POST "{{.Data.BaseURL}}/api/v1/users" \
+  -H "Authorization: Bearer $STOCKSLIP_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "associate@store.example",
+    "full_name": "Jordan Lee",
+    "password": "ChangeMe123!",
+    "role": "standard",
+    "warehouse_id": 1,
+    "user_group_id": 1
+  }'</code></pre>
+    </section>
+
+    <!-- 6. OpenAPI Download -->
+    <section id="openapi" class="card docs-section">
+      <h2>OpenAPI 3.1 Specification</h2>
+      <p class="docs-lead">
+        Import the live OpenAPI 3.1.0 schema into Postman, Insomnia, Bruno, or typed SDK generators
+        (<span class="docs-inline-code">openapi-typescript</span>, <span class="docs-inline-code">oapi-codegen</span>).
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+        <a href="/api/v1/openapi.json" class="btn btn-primary" target="_blank" rel="noopener">View Live JSON Spec</a>
+        <a href="/api/v1/openapi.json" class="btn btn-secondary" download="stockslip-openapi.json">Download openapi.json</a>
+      </div>
+      <pre class="docs-pre"><code>curl -sS "{{.Data.BaseURL}}/api/v1/openapi.json" -o stockslip-openapi.json</code></pre>
+    </section>
+  </div>
+</div>
+{{end}}

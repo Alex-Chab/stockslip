@@ -1,0 +1,130 @@
+{{$paneID := "pane-po"}}
+{{if eq .DocType "goods_in"}}{{$paneID = "pane-gi"}}{{end}}
+
+{{if .Flash}}<div class="alert alert-success">{{.Flash}}</div>{{end}}
+{{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+
+<div class="pwa-card">
+  <div class="pwa-card-head">
+    <h2 class="pwa-card-title">{{docTitle .DocType}}</h2>
+    <button type="button" class="pwa-btn pwa-btn-accent"
+            aria-label="New {{docTitle .DocType}}"
+            onclick="document.getElementById('new-{{.DocType}}-form').hidden = !document.getElementById('new-{{.DocType}}-form').hidden;">
+      + New
+    </button>
+  </div>
+
+  <form id="new-{{.DocType}}-form" class="pwa-subform" hidden="hidden"
+        hx-post="/a/{{.Account.Slug}}/pwa/doc/{{.DocType}}/new"
+        hx-target="#{{$paneID}}" hx-swap="innerHTML">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Warehouse</label>
+        <select name="warehouse_id">
+          {{range .Warehouses}}
+          <option value="{{.ID}}">{{.Name}} ({{.Code}})</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Price Type</label>
+        <select name="price_type">
+          <option value="cost" selected="selected">Cost Price (cost)</option>
+          <option value="sales">Sales Price (sales)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Supplier</label>
+        <input type="text" name="supplier" placeholder="Supplier name" />
+      </div>
+      <div class="form-group">
+        <label>Reference</label>
+        <input type="text" name="reference" placeholder="Optional PO / Delivery #" />
+      </div>
+    </div>
+    <button type="submit" class="pwa-btn pwa-btn-primary pwa-btn-lg pwa-btn-block">Create Draft {{docTitle .DocType}}</button>
+  </form>
+
+  {{if .Docs}}
+  <label class="pwa-field-label">Active Document</label>
+  <select name="doc_id"
+          hx-get="/a/{{.Account.Slug}}/pwa/doc/{{.DocType}}"
+          hx-target="#{{$paneID}}"
+          hx-swap="innerHTML">
+    {{range .Docs}}
+    <option value="{{.ID}}" {{if and $.ActiveDoc (eq $.ActiveDoc.ID .ID)}}selected="selected"{{end}}>
+      {{.DocNumber}} [{{upper .Status}}] {{if .WarehouseName}}&middot; {{.WarehouseName}}{{end}}
+    </option>
+    {{end}}
+  </select>
+  {{else}}
+  <p style="color:#94a3b8; font-size:13px; margin:0;">No {{docTitle .DocType}} documents yet. Tap <strong>+ New</strong> above.</p>
+  {{end}}
+</div>
+
+{{if .ActiveDoc}}
+  {{if eq .ActiveDoc.Status "draft"}}
+  <div class="pwa-card">
+    <form hx-post="/a/{{.Account.Slug}}/pwa/doc/{{.DocType}}/{{.ActiveDoc.ID}}/scan"
+          hx-target="#doc-lines-{{.DocType}}"
+          hx-swap="innerHTML"
+          hx-on::after-request="this.querySelector('input[name=code]').value=''; if (!window.isCameraOpen || !window.isCameraOpen()) this.querySelector('input[name=code]').focus();">
+      <label class="pwa-field-label">Scan into {{.ActiveDoc.DocNumber}} {{if .ActiveDoc.WarehouseName}}&middot; {{.ActiveDoc.WarehouseName}}{{end}} ({{priceTypeLabel .ActiveDoc.PriceType}})</label>
+      <div class="pwa-scan-row">
+        <input type="text" name="code" data-scan-input="true" required="required" autocomplete="off" placeholder="Scan product..." />
+        <input type="number" name="qty" value="1" min="1" aria-label="Quantity" class="pwa-qty-input" />
+        <button type="submit" class="pwa-btn pwa-btn-primary pwa-scan-submit">Add</button>
+      </div>
+    </form>
+  </div>
+  {{end}}
+
+  <div id="doc-lines-{{.DocType}}">
+    <div class="pwa-card">
+      <div class="pwa-doc-summary">
+        <div class="pwa-doc-summary-left">
+          <strong>{{.ActiveDoc.DocNumber}}</strong>
+          <span class="badge badge-{{.ActiveDoc.Status}}">{{.ActiveDoc.Status}}</span>
+        </div>
+        <div class="pwa-doc-total">{{money .Account.Currency .ActiveDoc.TotalAmt}}</div>
+      </div>
+
+      {{range .ActiveDoc.Lines}}
+      <div class="pwa-line">
+        <div class="pwa-line-info">
+          <div class="pwa-line-name">{{.Name}}</div>
+          <div class="mono pwa-line-meta">{{.ProductID}} &middot; {{money $.Account.Currency .UnitPrice}}</div>
+        </div>
+        {{if eq $.ActiveDoc.Status "draft"}}
+        <div class="qty-ctrl">
+          <button type="button" class="qty-btn" aria-label="Decrease quantity"
+                  hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
+                  hx-vals='{"qty": "{{sub .Qty 1}}"}'
+                  hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">&minus;</button>
+          <span class="qty-val">{{.Qty}}</span>
+          <button type="button" class="qty-btn" aria-label="Increase quantity"
+                  hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
+                  hx-vals='{"qty": "{{add .Qty 1}}"}'
+                  hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">+</button>
+        </div>
+        {{else}}
+        <div class="qty-ctrl qty-ctrl-readonly">{{.Qty}} {{.Unit}}</div>
+        {{end}}
+      </div>
+      {{else}}
+      <div style="color:#94a3b8; font-size:13px; padding:16px 0; text-align:center;">Scan items to populate this {{docTitle .DocType}}.</div>
+      {{end}}
+
+      {{if and (eq .ActiveDoc.Status "draft") (gt .ActiveDoc.LineCount 0)}}
+      <div class="pwa-card-footer">
+        <button type="button" class="pwa-btn pwa-btn-success pwa-btn-lg pwa-btn-block"
+                hx-post="/a/{{.Account.Slug}}/pwa/doc/{{.DocType}}/{{.ActiveDoc.ID}}/finalize"
+                hx-target="#{{$paneID}}" hx-swap="innerHTML"
+                hx-confirm="{{if eq .DocType "goods_in"}}Post Goods In and add scanned quantities to warehouse stock?{{else}}Submit this Purchase Order?{{end}}">
+          {{if eq .DocType "goods_in"}}Post Goods In (Update Warehouse Stock){{else}}Submit Purchase Order{{end}}
+        </button>
+      </div>
+      {{end}}
+    </div>
+  </div>
+{{end}}

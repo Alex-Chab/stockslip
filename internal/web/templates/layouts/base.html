@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{.Title}}</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=7" />
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon-192.svg?v=7" />
+  <link rel="stylesheet" href="/static/css/app.css?v=9" />
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer="defer"></script>
+</head>
+<body class="public-body">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z"/>
+            <path d="M14 2v5h5"/>
+            <path d="M8 12v5M11 12v5M14 12v5M16.5 12v5"/>
+            <path d="M5 14.5h14" stroke="#4ade80" stroke-width="2"/>
+          </svg>
+        </span>
+        <span>StockSlip</span>
+      </a>
+
+      <nav class="topbar-links" aria-label="Primary">
+        <a href="/#modes">Scanner Modes</a>
+        <a href="/#mcp">AI &amp; MCP</a>
+        <a href="/#how-it-works">How It Works</a>
+        <a href="/docs">API Docs</a>
+      </nav>
+
+      <div class="topbar-actions">
+        {{if .User}}
+          <a href="/accounts" class="btn btn-sm btn-ghost-dark">My Accounts</a>
+          <form method="post" action="/logout" style="margin:0;">
+            <button type="submit" class="btn btn-sm btn-primary">Sign Out</button>
+          </form>
+        {{else}}
+          <a href="/login" class="btn btn-sm btn-ghost-dark">Sign In</a>
+          <a href="/signup" class="btn btn-sm btn-primary">Start Free</a>
+        {{end}}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {{if .Flash}}<div class="alert alert-success">{{.Flash}}</div>{{end}}
+    {{if .Error}}<div class="alert alert-error">{{.Error}}</div>{{end}}
+    {{template "content" .}}
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-brand">
+        <span class="brand-dot"></span>
+        <strong>StockSlip</strong>
+        <span class="text-muted">&middot; stockslip.app &middot; Multi-Tenant Inventory SaaS &amp; PWA Barcode Scanner</span>
+      </div>
+      <div class="footer-links">
+        <a href="/docs">API &amp; MCP Docs</a>
+        <a href="/signup">Create Workspace</a>
+        <a href="/login">Sign In</a>
+        <a href="/#demo">Demo Account</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

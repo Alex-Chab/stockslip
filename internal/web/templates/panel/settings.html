@@ -1,0 +1,60 @@
+{{define "content"}}
+{{$members := index .Data "Members"}}
+{{$warehouses := index .Data "AllWarehouses"}}
+{{$groups := index .Data "UserGroups"}}
+{{$pwaURL := index .Data "PWAURL"}}
+
+<div class="page-header">
+  <h1>Account Settings</h1>
+</div>
+
+<div class="grid-3">
+  <div class="card">
+    <h3 style="margin-top:0;">General</h3>
+    <form method="post" action="/a/{{.Account.Slug}}/panel/settings">
+      <div class="form-group">
+        <label>Account Name</label>
+        <input type="text" name="name" value="{{.Account.Name}}" required="required" />
+      </div>
+      <div class="form-group">
+        <label>Currency</label>
+        <select name="currency">
+          <option value="USD" {{if eq .Account.Currency "USD"}}selected="selected"{{end}}>USD ($)</option>
+          <option value="EUR" {{if eq .Account.Currency "EUR"}}selected="selected"{{end}}>EUR (€)</option>
+          <option value="GBP" {{if eq .Account.Currency "GBP"}}selected="selected"{{end}}>GBP (£)</option>
+          <option value="CAD" {{if eq .Account.Currency "CAD"}}selected="selected"{{end}}>CAD</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Settings</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">Warehouses &amp; Users</h3>
+    <p class="text-muted" style="font-size:13px;">Configure multiple warehouses, assign <strong>Admin</strong> users to any warehouses, or bind <strong>Standard Users</strong> to a single warehouse.</p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <a href="/a/{{.Account.Slug}}/panel/warehouses" class="btn btn-secondary btn-block">Manage Warehouses ({{len $warehouses}})</a>
+      <a href="/a/{{.Account.Slug}}/panel/users" class="btn btn-secondary btn-block">Manage Tenant Users ({{len $members}})</a>
+      <a href="/a/{{.Account.Slug}}/panel/user-groups" class="btn btn-secondary btn-block">Manage User Groups ({{len $groups}})</a>
+      <a href="/a/{{.Account.Slug}}/panel/prices" class="btn btn-secondary btn-block">Manage Prices (Sales &amp; Cost)</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin-top:0;">PWA Scanner Endpoint</h3>
+    <p class="text-muted" style="font-size:13px;">Users can open this URL on any mobile browser and tap "Add to Home Screen" / "Install App".</p>
+    <div class="mono" style="background:#f1f5f9; padding:10px; border-radius:8px; word-break:break-all; margin-bottom:12px;">{{$pwaURL}}</div>
+    <a href="/a/{{.Account.Slug}}/pwa" target="_blank" class="btn btn-primary btn-block">Open PWA Scanner</a>
+  </div>
+</div>
+
+<div id="api-keys-card"
+     hx-get="/a/{{.Account.Slug}}/panel/settings/api-keys"
+     hx-trigger="load"
+     hx-swap="outerHTML"
+     class="card"
+     style="margin-top:20px;">
+  <h3 style="margin-top:0;">API Keys &amp; Third-Party Integrations</h3>
+  <p class="text-muted" style="font-size:13px; margin:0;">Loading API keys&hellip;</p>
+</div>
+{{end}}

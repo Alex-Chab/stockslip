@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Go binaries & test artifacts
+/inventory-saas
+/stockslip
+/server
+/bin/
+*.exe
+*.test
+*.out
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Generated local graph cache
+graphify-out/

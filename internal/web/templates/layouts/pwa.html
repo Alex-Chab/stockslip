@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="{{.Account.Name}}" />
+  <title>{{.Title}}</title>
+  <link rel="manifest" href="/a/{{.Account.Slug}}/pwa/manifest.webmanifest" crossorigin="use-credentials" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png?v=7" />
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon-192.svg?v=7" />
+  <link rel="stylesheet" href="/static/css/app.css?v=9" />
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer="defer"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/polyfill.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer="defer"></script>
+  <script src="/static/js/pwa-db.js?v=4" defer="defer"></script>
+  <script src="/static/js/scanner.js?v=7" defer="defer"></script>
+</head>
+<body class="pwa-body"
+      data-pwa-account-id="{{.Account.ID}}"
+      data-pwa-user-id="{{if .User}}{{.User.ID}}{{end}}"
+      data-pwa-slug="{{.Account.Slug}}"
+      data-pwa-currency="{{.Account.Currency}}"
+      data-pwa-is-admin="{{.Account.IsAdmin}}"
+      data-pwa-warehouse-id="{{.ActiveWarehouseID}}"
+      data-pwa-warehouse-name="{{.ActiveWarehouseName}}">
+  <header class="pwa-header">
+    <div class="pwa-header-inner">
+      <div class="pwa-header-brand">
+        <div class="pwa-account-name">{{.Account.Name}}</div>
+        <div class="pwa-account-meta">
+          <span id="pwa-conn-dot" class="pwa-status-dot" aria-hidden="true"></span>
+          <span>{{.ActiveWarehouseName}} &middot; {{.Account.Currency}}</span>
+          <span id="pwa-sync-meta" class="pwa-sync-meta"></span>
+        </div>
+      </div>
+      <div class="pwa-header-actions">
+        <button id="pwa-sync-btn" type="button" onclick="triggerPWASync()" class="pwa-btn pwa-btn-ghost pwa-sync-btn" title="Sync offline catalog &amp; queued scans">
+          <span id="pwa-sync-label">Synced</span>
+          <span id="pwa-sync-badge" class="pwa-sync-badge" hidden="hidden">0</span>
+        </button>
+        <button id="pwa-install-btn" type="button" onclick="installPWA()" class="pwa-btn pwa-btn-success" style="display:none;">Install</button>
+        <button id="camera-toggle-btn" type="button" onclick="toggleCameraScanner()" class="pwa-btn pwa-btn-primary" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span id="camera-toggle-label">Camera</span>
+        </button>
+        <a href="/a/{{.Account.Slug}}/panel" class="pwa-btn pwa-btn-ghost" title="Open Control Panel">Panel</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="pwa-container">
+    <!-- Shared Live Camera Scanner Box -->
+    <div id="camera-box" class="scanner-box" hidden="hidden">
+      <!-- Active Viewfinder -->
+      <div id="camera-viewport">
+        <div class="scanner-video-wrap">
+          <video id="scanner-video" class="scanner-video" autoplay="autoplay" playsinline="playsinline" muted="muted"></video>
+          <div id="scanner-guide" class="scanner-guide">
+            <div class="scanner-reticle">
+              <div class="scanner-laser"></div>
+            </div>
+          </div>
+        </div>
+        <div id="html5qr-reader" hidden="hidden"></div>
+        <div class="scanner-toolbar">
+          <div id="camera-status" class="scanner-status">Starting camera...</div>
+          <div class="scanner-toolbar-actions">
+            <button id="camera-mode-btn" type="button" onclick="toggleScanMode()" class="scanner-pill" title="Toggle Single-Scan vs Continuous">Single</button>
+            <button id="camera-switch-btn" type="button" onclick="switchCameraDevice()" class="scanner-pill" style="display:none;">Lens</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsed Bar shown after a scan (keeps item details visible on small mobile screens) -->
+      <div id="camera-paused-bar" class="scanner-paused-bar" hidden="hidden">
+        <div class="scanner-paused-info">
+          <div class="scanner-paused-label">Scanned &middot; Paused</div>
+          <div id="camera-paused-code" class="mono scanner-paused-code"></div>
+        </div>
+        <div class="scanner-paused-actions">
+          <button type="button" onclick="resumeCameraScan()" class="pwa-btn pwa-btn-primary">Scan Next</button>
+          <button type="button" onclick="toggleCameraScanner()" class="pwa-btn pwa-btn-ghost pwa-btn-icon" aria-label="Close camera">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {{template "content" .}}
+  </main>
+
+  {{if .ScannerPerms.HasAnyModule}}
+  <nav class="pwa-nav" aria-label="Scanner Modes">
+    <div class="pwa-nav-inner">
+      {{$firstTab := .ScannerPerms.FirstEnabledTab}}
+      {{if .ScannerPerms.CanPriceCheck}}
+      <button type="button" class="pwa-tab {{if eq $firstTab "price"}}active{{end}}" data-tab="price" onclick="switchPWATab('price')">
+        <span class="tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+        </span>
+        <span>Price</span>
+      </button>
+      {{end}}
+      {{if .ScannerPerms.CanPurchaseOrder}}
+      <button type="button" class="pwa-tab {{if eq $firstTab "po"}}active{{end}}" data-tab="po" onclick="switchPWATab('po', '/a/{{.Account.Slug}}/pwa/doc/purchase_order')">
+        <span class="tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+        </span>
+        <span>PO</span>
+      </button>
+      {{end}}
+      {{if .ScannerPerms.CanGoodsIn}}
+      <button type="button" class="pwa-tab {{if eq $firstTab "gi"}}active{{end}}" data-tab="gi" onclick="switchPWATab('gi', '/a/{{.Account.Slug}}/pwa/doc/goods_in')">
+        <span class="tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>
+        </span>
+        <span>Goods In</span>
+      </button>
+      {{end}}
+      {{if .ScannerPerms.CanStockTake}}
+      <button type="button" class="pwa-tab {{if eq $firstTab "count"}}active{{end}}" data-tab="count" onclick="switchPWATab('count', '/a/{{.Account.Slug}}/pwa/count')">
+        <span class="tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <span>Stock Take</span>
+      </button>
+      {{end}}
+    </div>
+  </nav>
+  {{end}}
+</body>
+</html>

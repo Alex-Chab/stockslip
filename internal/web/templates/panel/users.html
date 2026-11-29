@@ -1,0 +1,198 @@
+{{define "content"}}
+{{$members := index .Data "Members"}}
+{{$warehouses := index .Data "AllWarehouses"}}
+{{$groups := index .Data "UserGroups"}}
+
+<div class="page-header">
+  <div>
+    <h1>Tenant Users &amp; Warehouse Access</h1>
+    <p class="text-muted" style="margin:4px 0 0; font-size:14px;">Manage two user types: <strong>Admin</strong> (linked to any or all warehouses) and <strong>Standard User</strong> (linked to a single warehouse and a single user group).</p>
+  </div>
+  <a href="/a/{{.Account.Slug}}/panel/user-groups" class="btn btn-secondary">Manage User Groups &rarr;</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Add User to {{.Account.Name}}</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/users" id="add-user-form">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" name="full_name" required="required" placeholder="Jordan Lee" />
+      </div>
+      <div class="form-group">
+        <label>Email *</label>
+        <input type="email" name="email" required="required" placeholder="jordan@company.com" />
+      </div>
+      <div class="form-group">
+        <label>Password (min 6 chars) *</label>
+        <input type="password" name="password" minlength="6" required="required" />
+      </div>
+      <div class="form-group">
+        <label>User Type *</label>
+        <select name="role" id="new-user-role" onchange="toggleNewUserWarehouses()">
+          <option value="standard">Standard User (Single Warehouse + Group)</option>
+          <option value="admin">Admin (Any / Multiple Warehouses)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="new-user-single-wh" class="form-row" style="max-width:720px;">
+      <div class="form-group">
+        <label>Assigned Warehouse (Single) *</label>
+        <select name="warehouse_id">
+          {{range $warehouses}}
+          <option value="{{.ID}}">{{.Name}} ({{.Code}})</option>
+          {{end}}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>User Group (Scanner Permissions) *</label>
+        <select name="user_group_id">
+          {{range $groups}}
+          <option value="{{.ID}}" {{if .IsDefault}}selected="selected"{{end}}>{{.Name}}{{if .IsDefault}} (Default){{end}}</option>
+          {{end}}
+        </select>
+      </div>
+    </div>
+
+    <div id="new-user-multi-wh" class="form-group" hidden="hidden">
+      <label>Linked Warehouses (Admin)</label>
+      <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:600; cursor:pointer;">
+          <input type="checkbox" name="all_warehouses" value="1" checked="checked" style="width:auto;" id="new-all-wh" onchange="toggleSpecificWHChecks('new-all-wh', 'new-specific-whs')" />
+          All Warehouses
+        </label>
+        <span class="text-muted">|</span>
+        <div id="new-specific-whs" style="display:flex; flex-wrap:wrap; gap:12px; opacity:0.5;">
+          {{range $warehouses}}
+          <label style="display:inline-flex; align-items:center; gap:6px; margin:0; font-weight:500; cursor:pointer;">
+            <input type="checkbox" name="warehouse_ids" value="{{.ID}}" style="width:auto;" />
+            {{.Name}} <span class="mono text-muted">({{.Code}})</span>
+          </label>
+          {{end}}
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Add User</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3>Tenant Users ({{len $members}})</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>User Type</th>
+          <th>Warehouse &amp; Group</th>
+          <th>Update Access</th>
+          <th class="text-right">Remove</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $m := $members}}
+        <tr>
+          <td>
+            <div><strong>{{$m.FullName}}</strong></div>
+            <div class="mono text-muted" style="font-size:12px;">{{$m.Email}}</div>
+          </td>
+          <td>
+            {{if eq $m.Role "admin"}}
+              <span class="badge badge-submitted">Admin</span>
+            {{else}}
+              <span class="badge badge-draft">Standard User</span>
+            {{end}}
+          </td>
+          <td>
+            {{if eq $m.Role "admin"}}
+              {{if $m.AllWarehouses}}
+                <span class="badge badge-ok">All Warehouses</span>
+              {{else}}
+                {{range $m.Warehouses}}
+                  <span class="badge badge-posted" style="margin-right:4px;">{{.Name}}</span>
+                {{else}}
+                  <span class="text-muted">None</span>
+                {{end}}
+              {{end}}
+            {{else}}
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <span class="badge badge-posted">{{if $m.WarehouseName}}{{$m.WarehouseName}}{{else}}Unassigned{{end}}</span>
+                <span class="badge badge-open">{{if $m.UserGroupName}}{{$m.UserGroupName}}{{else}}Default Group{{end}}</span>
+              </div>
+            {{end}}
+          </td>
+          <td>
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/users/{{$m.UserID}}/update" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <select name="role" style="width:auto; padding:5px 8px; font-size:13px;" onchange="toggleRowWH(this, {{$m.UserID}})">
+                <option value="admin" {{if eq $m.Role "admin"}}selected="selected"{{end}}>Admin</option>
+                <option value="standard" {{if eq $m.Role "standard"}}selected="selected"{{end}}>Standard User</option>
+              </select>
+
+              <span id="row-single-{{$m.UserID}}" {{if eq $m.Role "admin"}}hidden="hidden"{{end}} style="display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                <select name="warehouse_id" aria-label="Warehouse" style="width:auto; padding:5px 8px; font-size:13px;">
+                  {{range $warehouses}}
+                  <option value="{{.ID}}" {{if eq $m.WarehouseID .ID}}selected="selected"{{end}}>{{.Name}}</option>
+                  {{end}}
+                </select>
+                <select name="user_group_id" aria-label="User Group" style="width:auto; padding:5px 8px; font-size:13px;">
+                  {{range $groups}}
+                  <option value="{{.ID}}" {{if eq $m.UserGroupID .ID}}selected="selected"{{end}}>{{.Name}}</option>
+                  {{end}}
+                </select>
+              </span>
+
+              <span id="row-multi-{{$m.UserID}}" {{if ne $m.Role "admin"}}hidden="hidden"{{end}} style="display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px;">
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+                  <input type="checkbox" name="all_warehouses" value="1" {{if $m.AllWarehouses}}checked="checked"{{end}} style="width:auto;" />
+                  All
+                </label>
+                {{range $wh := $warehouses}}
+                <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+                  <input type="checkbox" name="warehouse_ids" value="{{$wh.ID}}" {{if and (not $m.AllWarehouses) ($m.HasWarehouse $wh.ID)}}checked="checked"{{end}} style="width:auto;" />
+                  {{$wh.Code}}
+                </label>
+                {{end}}
+              </span>
+
+              <button type="submit" class="btn btn-sm btn-secondary">Save</button>
+            </form>
+          </td>
+          <td class="text-right">
+            {{if ne $m.UserID $.User.ID}}
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/users/{{$m.UserID}}/delete" style="display:inline;" onsubmit="return confirm('Remove {{$m.FullName}} from this tenant?');">
+              <button type="submit" class="btn btn-sm btn-secondary">Remove</button>
+            </form>
+            {{else}}
+            <span class="text-muted" style="font-size:12px;">Current user</span>
+            {{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function toggleNewUserWarehouses() {
+  var role = document.getElementById('new-user-role').value;
+  document.getElementById('new-user-single-wh').hidden = (role === 'admin');
+  document.getElementById('new-user-multi-wh').hidden = (role !== 'admin');
+}
+function toggleSpecificWHChecks(allId, boxId) {
+  var isAll = document.getElementById(allId).checked;
+  document.getElementById(boxId).style.opacity = isAll ? '0.5' : '1';
+}
+function toggleRowWH(sel, uid) {
+  var isAdmin = sel.value === 'admin';
+  document.getElementById('row-single-' + uid).hidden = isAdmin;
+  document.getElementById('row-multi-' + uid).hidden = !isAdmin;
+}
+</script>
+{{end}}

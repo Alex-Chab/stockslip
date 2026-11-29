@@ -1,0 +1,94 @@
+{{define "content"}}
+{{$samples := index .Data "Samples"}}
+{{$firstTab := .ScannerPerms.FirstEnabledTab}}
+
+{{if not .ScannerPerms.HasAnyModule}}
+<div class="pwa-card pwa-empty-state" style="text-align:center; padding:32px 20px;">
+  <div style="color:#f8fafc; font-weight:700; font-size:16px; margin-bottom:6px;">No Scanner Modules Enabled</div>
+  <div style="color:#94a3b8; font-size:13px;">Your user group (<strong>{{.ScannerPerms.GroupName}}</strong>) does not have any scanner modules enabled. Contact your tenant admin.</div>
+</div>
+{{end}}
+
+<!-- TAB 1: SCAN PRICE -->
+{{if .ScannerPerms.CanPriceCheck}}
+<section id="pane-price" class="pwa-pane" {{if ne $firstTab "price"}}hidden="hidden"{{end}}>
+  <div id="price-result">
+    <div class="pwa-card pwa-empty-state">
+      <div class="pwa-empty-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/></svg>
+      </div>
+      <div>Ready to scan. Tap <strong style="color:#f8fafc;">Camera</strong> or enter a code below.</div>
+    </div>
+  </div>
+
+  <div class="pwa-card">
+    <form hx-post="/a/{{.Account.Slug}}/pwa/price-check"
+          hx-target="#price-result"
+          hx-swap="innerHTML"
+          hx-on::after-request="this.querySelector('input[name=code]').value=''; if (!window.isCameraOpen || !window.isCameraOpen()) this.querySelector('input[name=code]').focus();">
+      {{if gt (len .Warehouses) 1}}
+      <label class="pwa-field-label" for="price-wh-select">Warehouse</label>
+      <select id="price-wh-select" name="warehouse_id" style="margin-bottom:10px;">
+        {{range .Warehouses}}
+        <option value="{{.ID}}" {{if eq $.ActiveWarehouseID .ID}}selected="selected"{{end}}>{{.Name}} ({{.Code}})</option>
+        {{end}}
+      </select>
+      {{else if eq (len .Warehouses) 1}}
+      <input type="hidden" name="warehouse_id" value="{{(index .Warehouses 0).ID}}" />
+      {{end}}
+      <label class="pwa-field-label" for="price-code-input">Scan Price &middot; Barcode or Product ID</label>
+      <div class="pwa-scan-row">
+        <input id="price-code-input" type="text" name="code" data-scan-input="true" required="required" autocomplete="off" placeholder="Scan barcode or Product ID..." />
+        <button type="submit" class="pwa-btn pwa-btn-primary pwa-scan-submit">Check</button>
+      </div>
+    </form>
+
+    {{if $samples}}
+    <details class="sample-details">
+      <summary>Quick test codes</summary>
+      <div class="sample-chips">
+        {{range $samples}}
+        <button type="button" class="chip" onclick="submitScannedCode('{{.Barcode}}')">{{.ProductID}} &middot; {{.Barcode}}</button>
+        {{end}}
+      </div>
+    </details>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+<!-- TAB 2: PURCHASE ORDER (loaded via HTMX) -->
+{{if .ScannerPerms.CanPurchaseOrder}}
+<section id="pane-po" class="pwa-pane" {{if ne $firstTab "po"}}hidden="hidden"{{end}}>
+  <div class="pwa-card text-muted">Loading Purchase Orders...</div>
+</section>
+{{end}}
+
+<!-- TAB 3: GOODS IN (loaded via HTMX) -->
+{{if .ScannerPerms.CanGoodsIn}}
+<section id="pane-gi" class="pwa-pane" {{if ne $firstTab "gi"}}hidden="hidden"{{end}}>
+  <div class="pwa-card text-muted">Loading Goods In...</div>
+</section>
+{{end}}
+
+<!-- TAB 4: STOCK TAKE / INVENTORY COUNTING (loaded via HTMX) -->
+{{if .ScannerPerms.CanStockTake}}
+<section id="pane-count" class="pwa-pane" {{if ne $firstTab "count"}}hidden="hidden"{{end}}>
+  <div class="pwa-card text-muted">Loading Stock Take...</div>
+</section>
+{{end}}
+
+{{if and .ScannerPerms.HasAnyModule (ne $firstTab "price")}}
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  {{if eq $firstTab "po"}}
+  switchPWATab('po', '/a/{{.Account.Slug}}/pwa/doc/purchase_order');
+  {{else if eq $firstTab "gi"}}
+  switchPWATab('gi', '/a/{{.Account.Slug}}/pwa/doc/goods_in');
+  {{else if eq $firstTab "count"}}
+  switchPWATab('count', '/a/{{.Account.Slug}}/pwa/count');
+  {{end}}
+});
+</script>
+{{end}}
+{{end}}

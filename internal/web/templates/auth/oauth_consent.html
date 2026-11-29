@@ -1,0 +1,69 @@
+{{define "content"}}
+<div class="card auth-card" style="max-width:520px; margin:32px auto;">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+    <span class="badge badge-submitted">OAuth 2.1 &middot; MCP</span>
+    {{if .Data.IsCIMD}}<span class="badge">Verified Metadata Client</span>{{end}}
+  </div>
+
+  <h2 style="margin:0 0 6px;">Authorize {{.Data.ClientName}}</h2>
+  <p class="text-muted" style="font-size:13px; margin-top:0;">
+    <strong>{{.Data.ClientName}}</strong> is requesting access to your StockSlip inventory workspace as
+    <span class="mono">{{.User.Email}}</span>.
+  </p>
+
+  <div style="background:var(--surface-2, #f8fafc); border:1px solid var(--border, #e2e8f0); border-radius:10px; padding:12px 14px; margin:16px 0;">
+    <div style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted, #64748b); margin-bottom:8px;">
+      Requested Permissions ({{.Data.Scope}})
+    </div>
+    <ul style="margin:0; padding-left:18px; font-size:13px; line-height:1.6;">
+      <li>Search products, check prices, sizes, colors, and live warehouse stock</li>
+      <li>Inspect and manage Purchase Orders, Goods In, and Inventory Counts</li>
+      <li>Automatically enforces your workspace role, allowed warehouses, and price visibility rules</li>
+    </ul>
+  </div>
+
+  <form method="post" action="/oauth/authorize">
+    <input type="hidden" name="client_id" value="{{.Data.ClientID}}" />
+    <input type="hidden" name="redirect_uri" value="{{.Data.RedirectURI}}" />
+    <input type="hidden" name="response_type" value="{{.Data.ResponseType}}" />
+    <input type="hidden" name="scope" value="{{.Data.Scope}}" />
+    <input type="hidden" name="state" value="{{.Data.State}}" />
+    <input type="hidden" name="code_challenge" value="{{.Data.CodeChallenge}}" />
+    <input type="hidden" name="code_challenge_method" value="{{.Data.CodeChallengeMethod}}" />
+    <input type="hidden" name="resource" value="{{.Data.Resource}}" />
+
+    <div class="form-group">
+      <label style="display:block; font-weight:600; margin-bottom:8px;">Select Workspace Account</label>
+      {{if .Accounts}}
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          {{range $i, $acc := .Accounts}}
+          <label style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 12px; border:1px solid var(--border, #cbd5e1); border-radius:8px; cursor:pointer;">
+            <span style="display:flex; align-items:center; gap:10px;">
+              <input type="radio" name="account_id" value="{{$acc.ID}}" {{if eq $i 0}}checked="checked"{{end}} required="required" style="width:auto; margin:0;" />
+              <span>
+                <strong style="display:block; font-size:14px;">{{$acc.Name}}</strong>
+                <span class="mono text-muted" style="font-size:12px;">/{{$acc.Slug}} &middot; {{$acc.Currency}}</span>
+              </span>
+            </span>
+            <span class="badge badge-submitted">{{roleLabel $acc.Role}}</span>
+          </label>
+          {{end}}
+        </div>
+      {{else}}
+        <div class="alert alert-error">You do not belong to any StockSlip workspace accounts yet.</div>
+      {{end}}
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+      <button type="submit" name="decision" value="deny" class="btn btn-secondary" style="flex:1;" formnovalidate="formnovalidate">Deny</button>
+      {{if .Accounts}}
+      <button type="submit" name="decision" value="approve" class="btn btn-primary" style="flex:2;">Approve &amp; Connect</button>
+      {{end}}
+    </div>
+  </form>
+
+  <p class="text-muted" style="font-size:12px; margin:16px 0 0; text-align:center;">
+    Redirecting to <span class="mono">{{.Data.RedirectHost}}</span> &middot; PKCE S256 verified
+  </p>
+</div>
+{{end}}

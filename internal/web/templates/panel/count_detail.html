@@ -1,0 +1,87 @@
+{{define "content"}}
+{{$cnt := index .Data "Count"}}
+
+<div class="page-header">
+  <div>
+    <a href="/a/{{.Account.Slug}}/panel/counts" style="font-size:13px;">&larr; Back to Inventory Counting</a>
+    <h1 style="margin-top:4px;">{{$cnt.CountNumber}} <span class="badge badge-{{$cnt.Status}}">{{$cnt.Status}}</span></h1>
+  </div>
+  {{if eq $cnt.Status "open"}}
+  <form method="post" action="/a/{{.Account.Slug}}/panel/counts/{{$cnt.ID}}/apply" style="margin:0;" onsubmit="return confirm('Apply counted quantities to {{$cnt.WarehouseName}} stock?');">
+    <button type="submit" class="btn btn-success">Apply Count to Warehouse Stock</button>
+  </form>
+  {{end}}
+</div>
+
+<div class="card">
+  <div class="form-row">
+    <div><span class="kpi-label">Warehouse</span><div><strong>{{if $cnt.WarehouseName}}{{$cnt.WarehouseName}}{{else}}Default{{end}}</strong></div></div>
+    <div><span class="kpi-label">Zone / Location</span><div><strong>{{$cnt.Location}}</strong></div></div>
+    <div><span class="kpi-label">SKUs Counted</span><div><strong>{{$cnt.LineCount}}</strong></div></div>
+    <div><span class="kpi-label">Total Counted</span><div><strong>{{$cnt.TotalCounted}}</strong></div></div>
+    <div><span class="kpi-label">Net Variance</span>
+      <div class="{{if lt $cnt.TotalVariance 0}}text-danger{{else if gt $cnt.TotalVariance 0}}text-success{{end}}">
+        <strong>{{if gt $cnt.TotalVariance 0}}+{{end}}{{$cnt.TotalVariance}}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{if eq $cnt.Status "open"}}
+<div class="card">
+  <div class="card-header">
+    <h3>Scan Product into Count</h3>
+  </div>
+  <form method="post" action="/a/{{.Account.Slug}}/panel/counts/{{$cnt.ID}}/scan" style="display:flex; gap:10px; flex-wrap:wrap;">
+    <input type="text" name="code" required="required" placeholder="Scan barcode or enter Product ID..." style="flex:1; min-width:220px;" autofocus="autofocus" />
+    <input type="number" name="qty" value="1" min="1" style="width:90px;" />
+    <button type="submit" class="btn btn-primary">Count +Qty</button>
+  </form>
+</div>
+{{end}}
+
+<div class="card">
+  <div class="card-header">
+    <h3>Counted Items</h3>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product ID</th>
+          <th>Barcode</th>
+          <th>Product Name</th>
+          <th class="text-right">System Qty</th>
+          <th class="text-right">Counted Qty</th>
+          <th class="text-right">Variance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range $cnt.Lines}}
+        <tr>
+          <td class="mono"><strong>{{.ProductID}}</strong></td>
+          <td class="mono">{{.Barcode}}</td>
+          <td>{{.Name}}</td>
+          <td class="text-right">{{.SystemQty}}</td>
+          <td class="text-right">
+            {{if eq $cnt.Status "open"}}
+            <form method="post" action="/a/{{$.Account.Slug}}/panel/counts/{{$cnt.ID}}/lines/{{.ID}}" style="display:inline-flex; gap:4px; align-items:center;">
+              <input type="number" name="qty" value="{{.CountedQty}}" min="0" style="width:72px; padding:4px 6px;" />
+              <button type="submit" class="btn btn-sm btn-secondary">Set</button>
+            </form>
+            {{else}}
+              <strong>{{.CountedQty}}</strong>
+            {{end}}
+          </td>
+          <td class="text-right {{if lt .Variance 0}}text-danger{{else if gt .Variance 0}}text-success{{end}}">
+            {{if gt .Variance 0}}+{{end}}{{.Variance}}
+          </td>
+        </tr>
+        {{else}}
+        <tr><td colspan="6" class="text-muted">No products counted yet.</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{end}}
