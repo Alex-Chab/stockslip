@@ -335,8 +335,8 @@ func (s *Store) LookupAPIKeyForMCP(ctx context.Context, keyHash string) (userID,
 
 // GetProductWarehouseStocks returns map[productID]map[warehouseID]stockQty for
 // the specified products and allowed warehouses.
-func (s *Store) GetProductWarehouseStocks(ctx context.Context, productIDs, warehouseIDs []int64) (map[int64]map[int64]int, error) {
-	res := make(map[int64]map[int64]int)
+func (s *Store) GetProductWarehouseStocks(ctx context.Context, productIDs, warehouseIDs []int64) (map[int64]map[int64]models.Qty, error) {
+	res := make(map[int64]map[int64]models.Qty)
 	if len(productIDs) == 0 || len(warehouseIDs) == 0 {
 		return res, nil
 	}
@@ -351,12 +351,12 @@ func (s *Store) GetProductWarehouseStocks(ctx context.Context, productIDs, wareh
 	defer rows.Close()
 	for rows.Next() {
 		var pid, wid int64
-		var qty int
+		var qty models.Qty
 		if err := rows.Scan(&pid, &wid, &qty); err != nil {
 			return nil, err
 		}
 		if res[pid] == nil {
-			res[pid] = make(map[int64]int)
+			res[pid] = make(map[int64]models.Qty)
 		}
 		res[pid][wid] = qty
 	}

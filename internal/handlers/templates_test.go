@@ -35,6 +35,7 @@ func TestAllTemplatesParse(t *testing.T) {
 		{"panel.html", "panel/counts.html"},
 		{"panel.html", "panel/count_detail.html"},
 		{"panel.html", "panel/settings.html"},
+		{"panel.html", "panel/connectors.html"},
 		{"pwa.html", "pwa/app.html"},
 	}
 
@@ -102,7 +103,7 @@ func TestScannerPermissions(t *testing.T) {
 func TestFilterPWASyncProductPermissions(t *testing.T) {
 	cost := 12.5
 	sell := 29.99
-	total := 42
+	total := models.WholeQty(42)
 	base := models.PWASyncProduct{
 		ID:              1,
 		ProductID:       "SKU-1001",
@@ -111,7 +112,7 @@ func TestFilterPWASyncProductPermissions(t *testing.T) {
 		CostPrice:       &cost,
 		SellPrice:       &sell,
 		StockQty:        &total,
-		WarehouseStocks: map[int64]int{1: 16},
+		WarehouseStocks: map[int64]models.Qty{1: models.WholeQty(16)},
 	}
 
 	restricted := models.ScannerPermissions{
@@ -129,7 +130,7 @@ func TestFilterPWASyncProductPermissions(t *testing.T) {
 	if stdOut.StockQty != nil {
 		t.Fatal("expected aggregate stock_qty to be stripped for standard user")
 	}
-	if stdOut.WarehouseStocks[1] != 16 {
+	if stdOut.WarehouseStocks[1] != models.WholeQty(16) {
 		t.Fatal("expected allowed warehouse stock to remain visible")
 	}
 
@@ -157,8 +158,8 @@ func TestPWAPriceResultRendersVariants(t *testing.T) {
 		Color:          "Black",
 		Unit:           "pcs",
 		SellPrice:      19.99,
-		WarehouseStock: 14,
-		MinStock:       5,
+		WarehouseStock: models.WholeQty(14),
+		MinStock:       models.WholeQty(5),
 	}
 	variants := []models.Product{
 		*prod,
@@ -173,7 +174,7 @@ func TestPWAPriceResultRendersVariants(t *testing.T) {
 			Unit:           "pcs",
 			SellPrice:      19.99,
 			WarehouseStock: 0,
-			MinStock:       5,
+			MinStock:       models.WholeQty(5),
 		},
 	}
 

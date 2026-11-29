@@ -52,6 +52,8 @@ func NewServer(store *db.Store, cfg config.Config) *Server {
 			return fmt.Sprintf("%.1f%%", v)
 		},
 		"add": func(a, b int) int { return a + b },
+		"qadd": func(q models.Qty, n int) models.Qty { return q + models.WholeQty(n) },
+		"qsub": func(q models.Qty, n int) models.Qty { return q - models.WholeQty(n) },
 		"sub": func(a, b int) int { return a - b },
 		"docTitle": func(dt string) string {
 			if dt == "goods_in" {
@@ -216,10 +218,12 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /a/{slug}/panel/settings/auth-policy", reqAdmin(s.handleSettingsAuthPolicyUpdate))
 	mux.HandleFunc("POST /a/{slug}/panel/settings/operators", reqAdmin(s.handleUserCreate))
 	s.registerAPIKeyPanelRoutes(mux, reqAdmin)
+	s.registerConnectorPanelRoutes(mux, reqAdmin)
 
 	// Developer Documentation & OpenAPI 3.1 Spec
 	s.registerDocsRoutes(mux)
 	s.registerConnectorRoutes(mux)
+	s.registerConnectorAPIRoutes(mux)
 
 	// Built-in OAuth 2.1 Authorization Server & Streamable HTTP MCP Server (/mcp)
 	RegisterOAuthBearerValidator(func(ctx context.Context, srv *Server, rawToken string) (*models.BearerIdentity, error) {
@@ -332,6 +336,15 @@ func parseInt(s string, def int) int {
 func parseFloat(s string) float64 {
 	v, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	return v
+}
+
+// parseQty reads an optional quantity field. An empty value gives def; an
+// invalid one is an error, so a typo never changes or deletes a line.
+func parseQty(s string, def models.Qty) (models.Qty, error) {
+	if strings.TrimSpace(s) == "" {
+		return def, nil
+	}
+	return models.ParseQty(s)
 }
 
 type PageData struct {

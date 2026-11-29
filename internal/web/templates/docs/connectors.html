@@ -14,51 +14,76 @@
 <p><a href="/docs">&larr; Developer docs</a> &middot; <a href="/connectors">Connectors</a></p>
 <h1>Building a Connector</h1>
 <p>For developers integrating another system with StockSlip.</p>
-<div class="table-wrap"><table><thead><tr><th>Approach</th><th>Status</th></tr></thead><tbody>
-<tr><td>Your own program calling the REST API</td><td><strong>Works today</strong>, with the limits below</td></tr>
-<tr><td>A connector running inside the StockSlip agent</td><td>Planned. The contract may change</td></tr>
+<div class="table-wrap"><table><thead><tr><th>Need</th><th>Use</th><th>Status</th></tr></thead><tbody>
+<tr><td>Send warehouses, suppliers, products, barcodes, prices and stock</td><td>Connector API</td><td><strong>Works today</strong></td></tr>
+<tr><td>Read finished documents</td><td>REST API</td><td><strong>Works today</strong>, with the limits below</td></tr>
+<tr><td>Receive documents as jobs, live stock lookup</td><td>Connector API</td><td>Planned</td></tr>
 </tbody></table></div>
-<h2>1. Using the REST API today</h2>
-<p>Create a key under <strong>Control Panel &gt; Settings &gt; API Keys</strong>. Keys with <strong>read write</strong> scope are needed for changes. Send it as <code>Authorization: Bearer ss_live_...</code>. The full schema is at <code>/api/v1/openapi.json</code>. Errors return <code>{"error": "..."}</code>.</p>
-<div class="table-wrap"><table><thead><tr><th>Task</th><th>Request</th><th>Body fields</th></tr></thead><tbody>
-<tr><td>List warehouses</td><td><code>GET /api/v1/warehouses</code></td><td></td></tr>
-<tr><td>Create warehouse (admin)</td><td><code>POST /api/v1/warehouses</code></td><td><code>code</code>*, <code>name</code>*, <code>address</code>, <code>is_default</code></td></tr>
-<tr><td>List suppliers</td><td><code>GET /api/v1/suppliers</code></td><td></td></tr>
-<tr><td>Create supplier (admin)</td><td><code>POST /api/v1/suppliers</code></td><td><code>code</code>*, <code>name</code>*, <code>email</code>, <code>phone</code>, <code>address</code>, <code>notes</code></td></tr>
-<tr><td>List products</td><td><code>GET /api/v1/products?q=&amp;warehouse_id=</code></td><td></td></tr>
-<tr><td>Find by SKU or barcode</td><td><code>GET /api/v1/products/lookup?code=</code></td><td></td></tr>
-<tr><td>Create product</td><td><code>POST /api/v1/products</code></td><td><code>product_id</code>*, <code>name</code>*, <code>barcode</code>, <code>category</code>, <code>size</code>, <code>color</code>, <code>unit</code>, <code>cost_price</code>, <code>sell_price</code>, <code>stock_qty</code>, <code>min_stock</code>, <code>warehouse_id</code></td></tr>
-<tr><td>Update product</td><td><code>PUT /api/v1/products/{id}</code></td><td>any of the above. Stock changes only when <code>stock_qty</code> is sent</td></tr>
-<tr><td>Set a price (admin)</td><td><code>PUT /api/v1/products/{id}/prices/{sales|cost}</code></td><td><code>amount</code></td></tr>
-<tr><td>List documents</td><td><code>GET /api/v1/batches?doc_type=&amp;warehouse_id=</code></td><td></td></tr>
-<tr><td>Document with lines</td><td><code>GET /api/v1/batches/{id}</code></td><td></td></tr>
-<tr><td>List counts</td><td><code>GET /api/v1/counts?warehouse_id=</code></td><td></td></tr>
-<tr><td>Count with lines</td><td><code>GET /api/v1/counts/{id}</code></td><td></td></tr>
+<p>Each connector is its own module, service or web app, in any language.</p>
+<h2>1. Connector API</h2>
+<p>An admin creates a connector in the Control Panel under <strong>Connectors</strong> and copies its token, which is shown once. Send it as <code>Authorization: Bearer ssc_...</code>. A connector token works only on these endpoints.</p>
+<div class="table-wrap"><table><thead><tr><th>Request</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>POST /api/v1/connector/heartbeat</code></td><td>Check the token and report <code>version</code>. Returns the workspace and its currency</td></tr>
+<tr><td><code>POST /api/v1/connector/warehouses</code></td><td>Create or update warehouses</td></tr>
+<tr><td><code>POST /api/v1/connector/suppliers</code></td><td>Create or update suppliers</td></tr>
+<tr><td><code>POST /api/v1/connector/products</code></td><td>Create or update products</td></tr>
+<tr><td><code>POST /api/v1/connector/barcodes</code></td><td>Set additional barcodes</td></tr>
+<tr><td><code>POST /api/v1/connector/prices</code></td><td>Set sales and cost prices</td></tr>
+<tr><td><code>POST /api/v1/connector/stock</code></td><td>Set stock per warehouse</td></tr>
 </tbody></table></div>
-<p>* required</p>
-<h3>Reading finished documents</h3>
-<p>A Purchase Order is ready when its <code>status</code> is <code>submitted</code>, Goods In when <code>posted</code>, and a count when <code>applied</code>. Lists cannot be filtered by status and documents cannot be acknowledged, so your program must remember which IDs it has processed.</p>
+<p>Send in the order above, because barcodes, prices and stock refer to records sent earlier.</p>
+<h3>Record fields</h3>
+<div class="table-wrap"><table><thead><tr><th>Entity</th><th>Required</th><th>Optional</th></tr></thead><tbody>
+<tr><td>warehouses</td><td><code>external_id</code>; <code>code</code> and <code>name</code> when new</td><td><code>address</code></td></tr>
+<tr><td>suppliers</td><td><code>external_id</code>; <code>code</code> and <code>name</code> when new</td><td><code>email</code>, <code>phone</code>, <code>address</code></td></tr>
+<tr><td>products</td><td><code>external_id</code>; <code>name</code> when new</td><td><code>sku</code> (default: <code>external_id</code>), <code>barcode</code>, <code>category</code>, <code>size</code>, <code>color</code>, <code>unit</code>, <code>min_stock</code></td></tr>
+<tr><td>barcodes</td><td><code>product_external_id</code>, <code>barcode</code></td><td><code>unit</code>, <code>qty_per</code> (default 1)</td></tr>
+<tr><td>prices</td><td><code>product_external_id</code>, <code>price_type</code> (<code>sales</code> or <code>cost</code>), <code>amount</code></td><td></td></tr>
+<tr><td>stock</td><td><code>product_external_id</code>, <code>warehouse_external_id</code>, <code>qty</code></td><td></td></tr>
+</tbody></table></div>
+<h3>Request and response</h3>
+<p>Up to 500 records and 4 MB per request.</p>
+<pre><code>curl -sS -X POST "{{.Data.BaseURL}}/api/v1/connector/products" \
+  -H "Authorization: Bearer $CONNECTOR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"records":[{"external_id":"I-1001","sku":"COLA","name":"Cola Can","barcode":"5000000000001"}]}'</code></pre>
+<pre><code>{"received": 1, "created": 1, "updated": 0, "rejected": []}</code></pre>
+<h3>Behaviour</h3>
+<ul>
+<li><strong>Create or update</strong> by <code>external_id</code>. On the first send, an existing warehouse or supplier with the same code, or a product with the same SKU, is linked instead of duplicated.</li>
+<li><strong>An omitted optional field keeps its value.</strong> An empty string clears <code>barcode</code>, <code>address</code>, <code>email</code>, <code>phone</code>, <code>size</code> or <code>color</code>.</li>
+<li><strong>Bad records do not stop a batch.</strong> Each appears in <code>rejected</code> with its <code>index</code>, <code>external_id</code> and <code>error</code>. Unknown fields are rejected, so spelling mistakes show up.</li>
+<li><strong>Resending is safe.</strong> After a 5xx response or a lost connection, send the batch again.</li>
+<li><strong>Quantities</strong> have at most 3 decimals. Stock may be negative.</li>
+<li><strong>Barcodes</strong> are unique in a workspace. A pack barcode with <code>qty_per</code> 12 adds 12 units for each scan.</li>
+<li><strong>Nothing is deleted</strong> by leaving it out.</li>
+</ul>
+<h2>2. Reading finished documents</h2>
+<p>Create an API key under <strong>Control Panel &gt; Settings &gt; API Keys</strong> and send it as <code>Authorization: Bearer ss_live_...</code>. The full schema is at <code>/api/v1/openapi.json</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Task</th><th>Request</th></tr></thead><tbody>
+<tr><td>List documents</td><td><code>GET /api/v1/batches?doc_type=&amp;warehouse_id=</code></td></tr>
+<tr><td>Document with lines</td><td><code>GET /api/v1/batches/{id}</code></td></tr>
+<tr><td>List counts</td><td><code>GET /api/v1/counts?warehouse_id=</code></td></tr>
+<tr><td>Count with lines</td><td><code>GET /api/v1/counts/{id}</code></td></tr>
+<tr><td>List products</td><td><code>GET /api/v1/products?q=&amp;warehouse_id=</code></td></tr>
+<tr><td>Find by SKU or barcode</td><td><code>GET /api/v1/products/lookup?code=</code></td></tr>
+</tbody></table></div>
+<p>A Purchase Order is ready when its <code>status</code> is <code>submitted</code>, Goods In when <code>posted</code>, and a count when <code>applied</code>.</p>
 <pre><code>curl -sS "{{.Data.BaseURL}}/api/v1/batches?doc_type=goods_in" \
   -H "Authorization: Bearer $STOCKSLIP_TOKEN"</code></pre>
 <h3>Current limits</h3>
 <div class="table-wrap"><table><thead><tr><th>Limit</th><th>What to do</th></tr></thead><tbody>
-<tr><td>No upsert or external ID</td><td>Look up by code, then create or update. Keep your own ID mapping</td></tr>
-<tr><td>No pagination or "changed since"</td><td>Fetch the full list</td></tr>
-<tr><td><code>PUT</code> ignores empty text fields</td><td>A text field cannot be cleared</td></tr>
-<tr><td>A second product with an empty <code>barcode</code> is rejected</td><td>Always send a barcode, for example the SKU</td></tr>
-<tr><td>One barcode per product</td><td>Choose the primary barcode</td></tr>
-<tr><td>Quantities are whole numbers</td><td>Round or reject decimals</td></tr>
+<tr><td>Document lists cannot be filtered by status, and documents cannot be acknowledged</td><td>Remember which IDs you have processed</td></tr>
+<tr><td>Documents give StockSlip IDs, not your <code>external_id</code></td><td>Match lines on SKU (<code>product_id</code>)</td></tr>
+<tr><td>Posting Goods In or applying a count still changes StockSlip stock</td><td>Your next stock send overwrites it</td></tr>
 </tbody></table></div>
-<h2>2. Agent connectors (planned)</h2>
-<p>A connector will implement <code>Connector</code> and any of <code>CatalogSource</code>, <code>DocumentSink</code> and <code>LiveLookup</code> (see the connector design).</p>
-<p>Rules every connector must follow:</p>
+<h2>3. Rules for every connector</h2>
 <ul>
-<li><strong>Idempotent.</strong> The same job can be delivered twice. Name files and external references after the StockSlip document number.</li>
-<li><strong>The ERP owns stock and prices.</strong> Never merge values; copy the ERP's.</li>
-<li><strong>Never delete</strong> records because they are missing from a sync.</li>
+<li><strong>The ERP owns stock and prices.</strong> Never merge values; send the ERP's.</li>
+<li><strong>Idempotent.</strong> Name files and external references after the StockSlip document number.</li>
 <li><strong>Report failures</strong> with a message a shop manager can act on.</li>
-<li><strong>Keep ERP credentials on site</strong> where possible, and never log them.</li>
-<li><strong>Declare only what works.</strong> An unsupported capability is not implemented, not faked.</li>
+<li><strong>Keep ERP credentials in the connector</strong>, and never send or log them.</li>
+<li><strong>Only read the ERP database.</strong> Use a login that cannot write.</li>
 </ul>
 </div>
 {{end}}

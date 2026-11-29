@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"inventory-saas/internal/db"
@@ -503,7 +504,7 @@ func mcpToolDefinitions() []mcpToolDefinition {
 					"batch_type": map[string]any{"type": "string", "enum": []string{"purchase_order", "goods_in", "inventory_count"}},
 					"batch_id":   map[string]any{"type": "integer", "description": "ID of the draft document or open count"},
 					"code":       map[string]any{"type": "string", "description": "Product SKU or barcode"},
-					"qty":        map[string]any{"type": "integer", "description": "Quantity to add (default 1)"},
+					"qty":        map[string]any{"type": "number", "description": "Quantity to add (default 1)"},
 				},
 				"required": []string{"batch_type", "batch_id", "code"},
 			},
@@ -560,8 +561,8 @@ func mcpToolDefinitions() []mcpToolDefinition {
 					"unit":         map[string]any{"type": "string", "description": "Unit of measure (default pcs)"},
 					"cost_price":   map[string]any{"type": "number", "description": "Cost price"},
 					"sell_price":   map[string]any{"type": "number", "description": "Sales price"},
-					"stock_qty":    map[string]any{"type": "integer", "description": "Initial stock quantity"},
-					"min_stock":    map[string]any{"type": "integer", "description": "Low-stock alert threshold"},
+					"stock_qty":    map[string]any{"type": "number", "description": "Initial stock quantity"},
+					"min_stock":    map[string]any{"type": "number", "description": "Low-stock alert threshold"},
 					"warehouse_id": map[string]any{"type": "integer", "description": "Warehouse ID for initial stock"},
 				},
 				"required": []string{"sku", "name"},
@@ -1240,7 +1241,10 @@ func (s *Server) mcpScanBatchItem(ctx context.Context, id *mcpIdentity, args map
 	batchType := argString(args, "batch_type")
 	batchID := argInt64(args, "batch_id")
 	code := argString(args, "code")
-	qty := argInt(args, "qty", 1)
+	qty, qtyErr := argQty(args, "qty", models.WholeQty(1))
+	if qtyErr != nil {
+		return mcpToolErr(qtyErr.Error())
+	}
 	if batchID <= 0 || code == "" {
 		return mcpToolErr("batch_id and code are required")
 	}
@@ -1414,6 +1418,11 @@ func (s *Server) mcpCreateProduct(ctx context.Context, id *mcpIdentity, args map
 		costPrice = 0
 	}
 
+	stockQty, stockErr := argQty(args, "stock_qty", 0)
+	minStock, minErr := argQty(args, "min_stock", 0)
+	if err := errors.Join(stockErr, minErr); err != nil {
+		return mcpToolErr(err.Error())
+	}
 	p := models.Product{
 		AccountID: id.AccountID,
 		ProductID: sku,
@@ -1425,8 +1434,8 @@ func (s *Server) mcpCreateProduct(ctx context.Context, id *mcpIdentity, args map
 		Unit:      unit,
 		CostPrice: costPrice,
 		SellPrice: sellPrice,
-		StockQty:  argInt(args, "stock_qty", 0),
-		MinStock:  argInt(args, "min_stock", 0),
+		StockQty:  stockQty,
+		MinStock:  minStock,
 	}
 	if err := s.Store.CreateProduct(ctx, p, whID); err != nil {
 		return mcpToolErr("failed to create product: " + err.Error())
@@ -1536,7 +1545,7 @@ func (s *Server) mcpCreateSupplier(ctx context.Context, id *mcpIdentity, args ma
 
 // --- Permission-Safe Formatting & Argument Helpers ---
 
-func formatProductForMCP(p models.Product, id *mcpIdentity, selectedWHID int64, whStocks map[int64]int) map[string]any {
+func formatProductForMCP(p models.Product, id *mcpIdentity, selectedWHID int64, whStocks map[int64]models.Qty) map[string]any {
 	out := map[string]any{
 		"id":        p.ID,
 		"sku":       p.ProductID,
@@ -1556,7 +1565,7 @@ func formatProductForMCP(p models.Product, id *mcpIdentity, selectedWHID int64, 
 	}
 	if id.Perms.ShowWarehouseStock {
 		byWH := make([]map[string]any, 0, len(id.AllowedWarehouses))
-		scopedTotal := 0
+		var scopedTotal models.Qty
 		for _, w := range id.AllowedWarehouses {
 			qty := whStocks[w.ID]
 			scopedTotal += qty
@@ -1663,6 +1672,22 @@ func argInt64(args map[string]any, key string) int64 {
 		return parseInt64(n)
 	default:
 		return 0
+	}
+}
+
+// argQty reads an optional quantity argument; def is used when it is absent.
+func argQty(args map[string]any, key string, def models.Qty) (models.Qty, error) {
+	switch n := args[key].(type) {
+	case nil:
+		return def, nil
+	case float64:
+		return models.ParseQty(strconv.FormatFloat(n, 'f', -1, 64))
+	case int:
+		return models.WholeQty(n), nil
+	case string:
+		return parseQty(n, def)
+	default:
+		return 0, fmt.Errorf("%s must be a number", key)
 	}
 }
 

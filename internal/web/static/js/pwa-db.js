@@ -3,7 +3,7 @@
 // and queues Purchase Order, Goods In, and Stock Take scans with UUID idempotency keys.
 (() => {
   const DB_NAME = 'stockslip_pwa_v1';
-  const DB_VERSION = 2;
+  const DB_VERSION = 3;
 
   let dbPromise = null;
   let syncing = false;
@@ -49,6 +49,11 @@
           if (!prod.indexNames.contains('by_name')) {
             prod.createIndex('by_name', ['account_id', 'name_lc'], { unique: false });
           }
+        }
+        // Additional barcodes: one index entry per "<account>|<barcode>".
+        const products = event.target.transaction.objectStore('products');
+        if (!products.indexNames.contains('by_alt_barcode')) {
+          products.createIndex('by_alt_barcode', 'alt_keys', { unique: false, multiEntry: true });
         }
         if (!db.objectStoreNames.contains('sync_queue')) {
           const q = db.createObjectStore('sync_queue', { keyPath: 'idempotency_key' });
@@ -374,6 +379,7 @@
         stock_qty: p.stock_qty,
         min_stock: p.min_stock || 0,
         warehouse_stocks: p.warehouse_stocks || {},
+        alt_keys: (p.barcodes || []).map((b) => ctx.accountId + '|' + (b.barcode || '').trim().toLowerCase()),
         updated_at: p.updated_at || ''
       });
     }
@@ -396,6 +402,12 @@
     return true;
   }
 
+  // Quantities allow three decimals, matching the server. Anything else is 1.
+  function scanQty(raw) {
+    const n = Math.round(Number(String(raw || '1').replace(',', '.')) * 1000) / 1000;
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  }
+
   async function lookupProductOffline(code) {
     const clean = (code || '').trim().toLowerCase();
     if (!clean || !ctx.accountId) return null;
@@ -405,6 +417,9 @@
     let prod = await reqVal(store.index('by_barcode').get([ctx.accountId, clean]));
     if (!prod) {
       prod = await reqVal(store.index('by_sku').get([ctx.accountId, clean]));
+    }
+    if (!prod) {
+      prod = await reqVal(store.index('by_alt_barcode').get(ctx.accountId + '|' + clean));
     }
     return prod || null;
   }
@@ -689,7 +704,7 @@
     const docMatch = action.match(/\/pwa\/doc\/(purchase_order|goods_in)\/(\d+)\/scan$/);
     if (docMatch) {
       const qtyInput = form.querySelector('input[name="qty"]');
-      const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value || '1', 10) || 1) : 1;
+      const qty = qtyInput ? scanQty(qtyInput.value) : 1;
       return {
         kind: 'doc_scan',
         docType: docMatch[1],
@@ -703,7 +718,7 @@
     const cntMatch = action.match(/\/pwa\/count\/(\d+)\/scan$/);
     if (cntMatch) {
       const qtyInput = form.querySelector('input[name="qty"]');
-      const qty = qtyInput ? Math.max(1, parseInt(qtyInput.value || '1', 10) || 1) : 1;
+      const qty = qtyInput ? scanQty(qtyInput.value) : 1;
       return {
         kind: 'count_scan',
         countId: parseInt(cntMatch[1], 10),

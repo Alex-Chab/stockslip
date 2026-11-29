@@ -24,12 +24,12 @@
     <div class="qty-ctrl">
       <button type="button" class="qty-btn" aria-label="Decrease quantity"
               hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
-              hx-vals='{"qty": "{{sub .Qty 1}}"}'
+              hx-vals='{"qty": "{{qsub .Qty 1}}"}'
               hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">&minus;</button>
       <span class="qty-val">{{.Qty}}</span>
       <button type="button" class="qty-btn" aria-label="Increase quantity"
               hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
-              hx-vals='{"qty": "{{add .Qty 1}}"}'
+              hx-vals='{"qty": "{{qadd .Qty 1}}"}'
               hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">+</button>
     </div>
     {{else}}

@@ -283,8 +283,8 @@ func TestMCPInitializeAndToolsList(t *testing.T) {
 			Color:     "Navy",
 			CostPrice: 7.50,
 			SellPrice: 19.99,
-			StockQty:  8,
-		}, ident, 100, map[int64]int{100: 5})
+			StockQty:  models.WholeQty(8),
+		}, ident, 100, map[int64]models.Qty{100: models.WholeQty(5)})
 
 		if _, leaked := out["cost_price"]; leaked {
 			t.Fatal("cost_price must not be present when ShowCostPrice is false")

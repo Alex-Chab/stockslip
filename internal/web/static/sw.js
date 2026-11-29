@@ -1,7 +1,7 @@
-const CACHE_NAME = 'stockslip-pwa-v12';
+const CACHE_NAME = 'stockslip-pwa-v13';
 const STATIC_ASSETS = [
   '/static/css/app.css?v=9',
-  '/static/js/pwa-db.js?v=4',
+  '/static/js/pwa-db.js?v=5',
   '/static/js/scanner.js?v=7',
   '/static/icons/apple-touch-icon.png?v=7',
   '/static/icons/icon-192.png?v=7',

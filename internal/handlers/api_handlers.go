@@ -249,9 +249,9 @@ type apiProductDTO struct {
 	Unit           string    `json:"unit"`
 	CostPrice      *float64  `json:"cost_price,omitempty"`
 	SellPrice      *float64  `json:"sell_price,omitempty"`
-	StockQty       *int      `json:"stock_qty,omitempty"`
-	WarehouseStock *int      `json:"warehouse_stock,omitempty"`
-	MinStock       int       `json:"min_stock"`
+	StockQty       *models.Qty      `json:"stock_qty,omitempty"`
+	WarehouseStock *models.Qty      `json:"warehouse_stock,omitempty"`
+	MinStock       models.Qty       `json:"min_stock"`
 	UpdatedAt      time.Time `json:"updated_at"`
 	CreatedAt      time.Time `json:"created_at"`
 }
@@ -298,7 +298,7 @@ type apiDocumentLineDTO struct {
 	Barcode    string  `json:"barcode"`
 	Name       string  `json:"name"`
 	Unit       string  `json:"unit"`
-	Qty        int     `json:"qty"`
+	Qty        models.Qty     `json:"qty"`
 	UnitPrice  float64 `json:"unit_price"`
 	LineTotal  float64 `json:"line_total"`
 }
@@ -316,7 +316,7 @@ type apiDocumentDTO struct {
 	Reference     string               `json:"reference"`
 	Notes         string               `json:"notes"`
 	LineCount     int                  `json:"line_count"`
-	TotalQty      int                  `json:"total_qty"`
+	TotalQty      models.Qty                  `json:"total_qty"`
 	TotalAmt      float64              `json:"total_amt"`
 	CreatedAt     time.Time            `json:"created_at"`
 	UpdatedAt     time.Time            `json:"updated_at"`
@@ -372,9 +372,9 @@ type apiCountLineDTO struct {
 	Barcode    string `json:"barcode"`
 	Name       string `json:"name"`
 	Unit       string `json:"unit"`
-	SystemQty  int    `json:"system_qty"`
-	CountedQty int    `json:"counted_qty"`
-	Variance   int    `json:"variance"`
+	SystemQty  models.Qty    `json:"system_qty"`
+	CountedQty models.Qty    `json:"counted_qty"`
+	Variance   models.Qty    `json:"variance"`
 }
 
 type apiCountDTO struct {
@@ -387,8 +387,8 @@ type apiCountDTO struct {
 	Status        string            `json:"status"`
 	Notes         string            `json:"notes"`
 	LineCount     int               `json:"line_count"`
-	TotalCounted  int               `json:"total_counted"`
-	TotalVariance int               `json:"total_variance"`
+	TotalCounted  models.Qty               `json:"total_counted"`
+	TotalVariance models.Qty               `json:"total_variance"`
 	CreatedAt     time.Time         `json:"created_at"`
 	UpdatedAt     time.Time         `json:"updated_at"`
 	AppliedAt     *time.Time        `json:"applied_at,omitempty"`
@@ -440,7 +440,7 @@ type apiWarehouseDTO struct {
 	Address      string    `json:"address"`
 	IsDefault    bool      `json:"is_default"`
 	ProductCount int       `json:"product_count,omitempty"`
-	TotalStock   int       `json:"total_stock,omitempty"`
+	TotalStock   models.Qty       `json:"total_stock,omitempty"`
 	UserCount    int       `json:"user_count,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 }
@@ -671,7 +671,7 @@ func (s *Server) apiScanBatch(w http.ResponseWriter, r *http.Request, id *models
 	}
 	var req struct {
 		Code string `json:"code"`
-		Qty  int    `json:"qty"`
+		Qty  models.Qty    `json:"qty"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid JSON body")
@@ -717,7 +717,7 @@ func (s *Server) apiUpdateBatchLine(w http.ResponseWriter, r *http.Request, id *
 		return
 	}
 	var req struct {
-		Qty int `json:"qty"`
+		Qty models.Qty `json:"qty"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid JSON body")
@@ -896,7 +896,7 @@ func (s *Server) apiScanCount(w http.ResponseWriter, r *http.Request, id *models
 	}
 	var req struct {
 		Code string `json:"code"`
-		Qty  int    `json:"qty"`
+		Qty  models.Qty    `json:"qty"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid JSON body")
@@ -946,7 +946,7 @@ func (s *Server) apiUpdateCountLine(w http.ResponseWriter, r *http.Request, id *
 		return
 	}
 	var req struct {
-		Qty int `json:"qty"`
+		Qty models.Qty `json:"qty"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid JSON body")
@@ -1064,8 +1064,8 @@ func (s *Server) apiCreateProduct(w http.ResponseWriter, r *http.Request, id *mo
 		Unit        string  `json:"unit"`
 		CostPrice   float64 `json:"cost_price"`
 		SellPrice   float64 `json:"sell_price"`
-		StockQty    int     `json:"stock_qty"`
-		MinStock    int     `json:"min_stock"`
+		StockQty    models.Qty     `json:"stock_qty"`
+		MinStock    models.Qty     `json:"min_stock"`
 		WarehouseID int64   `json:"warehouse_id"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {
@@ -1132,8 +1132,8 @@ func (s *Server) apiUpdateProduct(w http.ResponseWriter, r *http.Request, id *mo
 		Unit        string   `json:"unit"`
 		CostPrice   *float64 `json:"cost_price"`
 		SellPrice   *float64 `json:"sell_price"`
-		StockQty    *int     `json:"stock_qty"`
-		MinStock    *int     `json:"min_stock"`
+		StockQty    *models.Qty     `json:"stock_qty"`
+		MinStock    *models.Qty     `json:"min_stock"`
 		WarehouseID int64    `json:"warehouse_id"`
 	}
 	if err := decodeAPIJSON(r, &req); err != nil {

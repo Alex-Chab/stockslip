@@ -520,7 +520,7 @@ func (s *Store) ListWarehouses(ctx context.Context, accountID int64) ([]models.W
 	rows, err := s.Pool.Query(ctx, `
 		SELECT w.id, w.account_id, w.code, w.name, w.address, w.is_default,
 		       COALESCE((SELECT COUNT(*)::int FROM warehouse_stock ws WHERE ws.warehouse_id = w.id AND ws.stock_qty > 0), 0),
-		       COALESCE((SELECT SUM(ws.stock_qty)::int FROM warehouse_stock ws WHERE ws.warehouse_id = w.id), 0),
+		       COALESCE((SELECT SUM(ws.stock_qty) FROM warehouse_stock ws WHERE ws.warehouse_id = w.id), 0),
 		       COALESCE((
 		           SELECT COUNT(DISTINCT m.user_id)::int
 		           FROM account_members m
@@ -1107,7 +1107,7 @@ func (s *Store) GetDashboardStats(ctx context.Context, accountID int64, warehous
 		err := s.Pool.QueryRow(ctx, `
 			WITH scoped_stock AS (
 				SELECT p.id, p.min_stock, p.cost_price, p.sell_price,
-				       COALESCE(SUM(ws.stock_qty), 0)::int AS qty
+				       COALESCE(SUM(ws.stock_qty), 0) AS qty
 				FROM products p
 				LEFT JOIN warehouse_stock ws ON ws.product_id = p.id AND ws.warehouse_id = ANY($2)
 				WHERE p.account_id = $1
@@ -1116,7 +1116,7 @@ func (s *Store) GetDashboardStats(ctx context.Context, accountID int64, warehous
 			SELECT
 				COUNT(*)::int,
 				COALESCE(SUM(CASE WHEN qty <= min_stock THEN 1 ELSE 0 END), 0)::int,
-				COALESCE(SUM(qty), 0)::int,
+				COALESCE(SUM(qty), 0),
 				COALESCE(SUM(qty * cost_price), 0)::float8,
 				COALESCE(SUM(qty * sell_price), 0)::float8
 			FROM scoped_stock
@@ -1135,7 +1135,7 @@ func (s *Store) GetDashboardStats(ctx context.Context, accountID int64, warehous
 		SELECT
 			COUNT(*)::int,
 			COALESCE(SUM(CASE WHEN stock_qty <= min_stock THEN 1 ELSE 0 END), 0)::int,
-			COALESCE(SUM(stock_qty), 0)::int,
+			COALESCE(SUM(stock_qty), 0),
 			COALESCE(SUM(stock_qty * cost_price), 0)::float8,
 			COALESCE(SUM(stock_qty * sell_price), 0)::float8
 		FROM products WHERE account_id = $1
@@ -1161,7 +1161,7 @@ func (s *Store) ListProducts(ctx context.Context, accountID int64, query string,
 			rows, err = s.Pool.Query(ctx, `
 				SELECT p.id, p.account_id, p.product_id, p.barcode, p.name, p.category, p.size, p.color, p.unit,
 				       p.cost_price::float8, p.sell_price::float8,
-				       COALESCE(SUM(ws.stock_qty), 0)::int AS scoped_stock,
+				       COALESCE(SUM(ws.stock_qty), 0) AS scoped_stock,
 				       p.min_stock, p.updated_at, p.created_at
 				FROM products p
 				LEFT JOIN warehouse_stock ws ON ws.product_id = p.id AND ws.warehouse_id = ANY($2)
@@ -1174,7 +1174,7 @@ func (s *Store) ListProducts(ctx context.Context, accountID int64, query string,
 			rows, err = s.Pool.Query(ctx, `
 				SELECT p.id, p.account_id, p.product_id, p.barcode, p.name, p.category, p.size, p.color, p.unit,
 				       p.cost_price::float8, p.sell_price::float8,
-				       COALESCE(SUM(ws.stock_qty), 0)::int AS scoped_stock,
+				       COALESCE(SUM(ws.stock_qty), 0) AS scoped_stock,
 				       p.min_stock, p.updated_at, p.created_at
 				FROM products p
 				LEFT JOIN warehouse_stock ws ON ws.product_id = p.id AND ws.warehouse_id = ANY($3)
@@ -1227,7 +1227,7 @@ func (s *Store) LookupProductByCode(ctx context.Context, accountID int64, code s
 	err := s.Pool.QueryRow(ctx, `
 		SELECT p.id, p.account_id, p.product_id, p.barcode, p.name, p.category, p.size, p.color, p.unit,
 		       p.cost_price::float8, p.sell_price::float8, p.stock_qty,
-		       COALESCE((SELECT ws.stock_qty FROM warehouse_stock ws WHERE ws.product_id = p.id AND ws.warehouse_id = $3), 0)::int,
+		       COALESCE((SELECT ws.stock_qty FROM warehouse_stock ws WHERE ws.product_id = p.id AND ws.warehouse_id = $3), 0),
 		       p.min_stock, p.updated_at, p.created_at
 		FROM products p
 		WHERE p.account_id = $1 AND (LOWER(p.product_id) = LOWER($2) OR LOWER(p.barcode) = LOWER($2))
@@ -1237,9 +1237,56 @@ func (s *Store) LookupProductByCode(ctx context.Context, accountID int64, code s
 		&p.CostPrice, &p.SellPrice, &p.StockQty, &p.WarehouseStock, &p.MinStock, &p.UpdatedAt, &p.CreatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
+		return s.lookupProductByExtraBarcode(ctx, accountID, code, warehouseID)
+	}
+	p.PackQty, p.PackUnit = models.WholeQty(1), p.Unit
+	return &p, err
+}
+
+func (s *Store) lookupProductByExtraBarcode(ctx context.Context, accountID int64, code string, warehouseID int64) (*models.Product, error) {
+	var p models.Product
+	err := s.Pool.QueryRow(ctx, `
+		SELECT p.id, p.account_id, p.product_id, p.barcode, p.name, p.category, p.size, p.color, p.unit,
+		       p.cost_price::float8, p.sell_price::float8, p.stock_qty,
+		       COALESCE((SELECT ws.stock_qty FROM warehouse_stock ws WHERE ws.product_id = p.id AND ws.warehouse_id = $3), 0),
+		       p.min_stock, p.updated_at, p.created_at, b.qty_per, b.unit
+		FROM product_barcodes b
+		JOIN products p ON p.id = b.product_id AND p.account_id = b.account_id
+		WHERE b.account_id = $1 AND LOWER(b.barcode) = LOWER($2)
+		LIMIT 1
+	`, accountID, code, warehouseID).Scan(
+		&p.ID, &p.AccountID, &p.ProductID, &p.Barcode, &p.Name, &p.Category, &p.Size, &p.Color, &p.Unit,
+		&p.CostPrice, &p.SellPrice, &p.StockQty, &p.WarehouseStock, &p.MinStock, &p.UpdatedAt, &p.CreatedAt,
+		&p.PackQty, &p.PackUnit,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
 	return &p, err
+}
+
+// ListProductBarcodes returns the additional barcodes of the given products.
+func (s *Store) ListProductBarcodes(ctx context.Context, accountID int64, productIDs []int64) (map[int64][]models.ProductBarcode, error) {
+	rows, err := s.Pool.Query(ctx, `
+		SELECT product_id, barcode, unit, qty_per
+		FROM product_barcodes
+		WHERE account_id = $1 AND product_id = ANY($2)
+		ORDER BY product_id, barcode
+	`, accountID, productIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make(map[int64][]models.ProductBarcode)
+	for rows.Next() {
+		var id int64
+		var b models.ProductBarcode
+		if err := rows.Scan(&id, &b.Barcode, &b.Unit, &b.QtyPer); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], b)
+	}
+	return out, rows.Err()
 }
 
 // ListProductVariants returns all products in the account sharing the same
@@ -1253,7 +1300,7 @@ func (s *Store) ListProductVariants(ctx context.Context, accountID int64, produc
 	rows, err := s.Pool.Query(ctx, `
 		SELECT p.id, p.account_id, p.product_id, p.barcode, p.name, p.category, p.size, p.color, p.unit,
 		       p.cost_price::float8, p.sell_price::float8, p.stock_qty,
-		       COALESCE((SELECT ws.stock_qty FROM warehouse_stock ws WHERE ws.product_id = p.id AND ws.warehouse_id = $3), 0)::int,
+		       COALESCE((SELECT ws.stock_qty FROM warehouse_stock ws WHERE ws.product_id = p.id AND ws.warehouse_id = $3), 0),
 		       p.min_stock, p.updated_at, p.created_at
 		FROM products p
 		WHERE p.account_id = $1 AND LOWER(TRIM(p.name)) = LOWER($2)
@@ -1485,7 +1532,7 @@ func (s *Store) ListDocuments(ctx context.Context, accountID int64, docType stri
 			SELECT d.id, d.account_id, COALESCE(d.warehouse_id, 0), COALESCE(w.name, ''), d.doc_type, d.price_type,
 			       d.doc_number, d.status, d.supplier, d.reference, d.notes,
 			       COUNT(l.id)::int AS line_count,
-			       COALESCE(SUM(l.qty), 0)::int AS total_qty,
+			       COALESCE(SUM(l.qty), 0) AS total_qty,
 			       COALESCE(SUM(l.qty * l.unit_price), 0)::float8 AS total_amt,
 			       d.created_at, d.updated_at, d.posted_at
 			FROM documents d
@@ -1500,7 +1547,7 @@ func (s *Store) ListDocuments(ctx context.Context, accountID int64, docType stri
 			SELECT d.id, d.account_id, COALESCE(d.warehouse_id, 0), COALESCE(w.name, ''), d.doc_type, d.price_type,
 			       d.doc_number, d.status, d.supplier, d.reference, d.notes,
 			       COUNT(l.id)::int AS line_count,
-			       COALESCE(SUM(l.qty), 0)::int AS total_qty,
+			       COALESCE(SUM(l.qty), 0) AS total_qty,
 			       COALESCE(SUM(l.qty * l.unit_price), 0)::float8 AS total_amt,
 			       d.created_at, d.updated_at, d.posted_at
 			FROM documents d
@@ -1589,7 +1636,7 @@ func (s *Store) GetDocumentWithLines(ctx context.Context, accountID, docID int64
 		if err := rows.Scan(&l.ID, &l.DocumentID, &l.ProductPK, &l.ProductID, &l.Barcode, &l.Name, &l.Unit, &l.Qty, &l.UnitPrice); err != nil {
 			return nil, err
 		}
-		l.LineTotal = float64(l.Qty) * l.UnitPrice
+		l.LineTotal = l.Qty.Float() * l.UnitPrice
 		d.Lines = append(d.Lines, l)
 		d.LineCount++
 		d.TotalQty += l.Qty
@@ -1598,9 +1645,9 @@ func (s *Store) GetDocumentWithLines(ctx context.Context, accountID, docID int64
 	return &d, nil
 }
 
-func (s *Store) ScanProductIntoDocument(ctx context.Context, accountID, docID int64, code string, deltaQty int) (*models.Product, error) {
+func (s *Store) ScanProductIntoDocument(ctx context.Context, accountID, docID int64, code string, deltaQty models.Qty) (*models.Product, error) {
 	if deltaQty <= 0 {
-		deltaQty = 1
+		deltaQty = models.WholeQty(1)
 	}
 	var status, priceType string
 	var whID int64
@@ -1618,6 +1665,8 @@ func (s *Store) ScanProductIntoDocument(ctx context.Context, accountID, docID in
 	if prod == nil {
 		return nil, nil
 	}
+
+	deltaQty = deltaQty.Times(prod.PackQty)
 
 	unitPrice := prod.CostPrice
 	if priceType == models.PriceTypeSales {
@@ -1637,7 +1686,7 @@ func (s *Store) ScanProductIntoDocument(ctx context.Context, accountID, docID in
 	return prod, nil
 }
 
-func (s *Store) UpdateDocumentLineQty(ctx context.Context, accountID, docID, lineID int64, qty int) error {
+func (s *Store) UpdateDocumentLineQty(ctx context.Context, accountID, docID, lineID int64, qty models.Qty) error {
 	if qty <= 0 {
 		_, err := s.Pool.Exec(ctx, `
 			DELETE FROM document_lines l
@@ -1733,8 +1782,8 @@ func (s *Store) ListInventoryCounts(ctx context.Context, accountID int64, wareho
 		rows, err = s.Pool.Query(ctx, `
 			SELECT c.id, c.account_id, COALESCE(c.warehouse_id, 0), COALESCE(w.name, ''), c.count_number, c.location, c.status, c.notes,
 			       COUNT(l.id)::int AS line_count,
-			       COALESCE(SUM(l.counted_qty), 0)::int AS total_counted,
-			       COALESCE(SUM(l.counted_qty - l.system_qty), 0)::int AS total_variance,
+			       COALESCE(SUM(l.counted_qty), 0) AS total_counted,
+			       COALESCE(SUM(l.counted_qty - l.system_qty), 0) AS total_variance,
 			       c.created_at, c.updated_at, c.applied_at
 			FROM inventory_counts c
 			LEFT JOIN warehouses w ON w.id = c.warehouse_id
@@ -1747,8 +1796,8 @@ func (s *Store) ListInventoryCounts(ctx context.Context, accountID int64, wareho
 		rows, err = s.Pool.Query(ctx, `
 			SELECT c.id, c.account_id, COALESCE(c.warehouse_id, 0), COALESCE(w.name, ''), c.count_number, c.location, c.status, c.notes,
 			       COUNT(l.id)::int AS line_count,
-			       COALESCE(SUM(l.counted_qty), 0)::int AS total_counted,
-			       COALESCE(SUM(l.counted_qty - l.system_qty), 0)::int AS total_variance,
+			       COALESCE(SUM(l.counted_qty), 0) AS total_counted,
+			       COALESCE(SUM(l.counted_qty - l.system_qty), 0) AS total_variance,
 			       c.created_at, c.updated_at, c.applied_at
 			FROM inventory_counts c
 			LEFT JOIN warehouses w ON w.id = c.warehouse_id
@@ -1837,9 +1886,9 @@ func (s *Store) GetInventoryCountWithLines(ctx context.Context, accountID, count
 	return &c, nil
 }
 
-func (s *Store) ScanProductIntoCount(ctx context.Context, accountID, countID int64, code string, deltaQty int) (*models.Product, error) {
+func (s *Store) ScanProductIntoCount(ctx context.Context, accountID, countID int64, code string, deltaQty models.Qty) (*models.Product, error) {
 	if deltaQty <= 0 {
-		deltaQty = 1
+		deltaQty = models.WholeQty(1)
 	}
 	var status string
 	var whID int64
@@ -1857,6 +1906,8 @@ func (s *Store) ScanProductIntoCount(ctx context.Context, accountID, countID int
 	if prod == nil {
 		return nil, nil
 	}
+
+	deltaQty = deltaQty.Times(prod.PackQty)
 
 	systemQty := prod.WarehouseStock
 	if whID <= 0 {
@@ -1876,7 +1927,7 @@ func (s *Store) ScanProductIntoCount(ctx context.Context, accountID, countID int
 	return prod, nil
 }
 
-func (s *Store) SetCountLineQty(ctx context.Context, accountID, countID, lineID int64, qty int) error {
+func (s *Store) SetCountLineQty(ctx context.Context, accountID, countID, lineID int64, qty models.Qty) error {
 	if qty < 0 {
 		_, err := s.Pool.Exec(ctx, `
 			DELETE FROM inventory_count_lines l
@@ -1989,7 +2040,7 @@ func (s *Store) ListProductsForPWASync(ctx context.Context, accountID int64, war
 	for rows.Next() {
 		var p models.PWASyncProduct
 		var cost, sell float64
-		var stock int
+		var stock models.Qty
 		if err := rows.Scan(&p.ID, &p.ProductID, &p.Barcode, &p.Name, &p.Category, &p.Size, &p.Color, &p.Unit,
 			&cost, &sell, &stock, &p.MinStock, &p.UpdatedAt); err != nil {
 			return nil, err
@@ -1997,7 +2048,7 @@ func (s *Store) ListProductsForPWASync(ctx context.Context, accountID int64, war
 		p.CostPrice = &cost
 		p.SellPrice = &sell
 		p.StockQty = &stock
-		p.WarehouseStocks = make(map[int64]int)
+		p.WarehouseStocks = make(map[int64]models.Qty)
 		indexByID[p.ID] = len(list)
 		productIDs = append(productIDs, p.ID)
 		list = append(list, p)
@@ -2006,7 +2057,19 @@ func (s *Store) ListProductsForPWASync(ctx context.Context, accountID int64, war
 		return nil, err
 	}
 
-	if len(productIDs) == 0 || len(warehouseIDs) == 0 {
+	if len(productIDs) == 0 {
+		return list, nil
+	}
+
+	barcodes, err := s.ListProductBarcodes(ctx, accountID, productIDs)
+	if err != nil {
+		return nil, err
+	}
+	for prodID, extra := range barcodes {
+		list[indexByID[prodID]].Barcodes = extra
+	}
+
+	if len(warehouseIDs) == 0 {
 		return list, nil
 	}
 
@@ -2022,7 +2085,7 @@ func (s *Store) ListProductsForPWASync(ctx context.Context, accountID int64, war
 
 	for wsRows.Next() {
 		var prodID, whID int64
-		var qty int
+		var qty models.Qty
 		if err := wsRows.Scan(&prodID, &whID, &qty); err != nil {
 			return nil, err
 		}

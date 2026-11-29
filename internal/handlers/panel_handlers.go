@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -140,6 +141,12 @@ func (s *Server) handleProductsRows(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleProductCreate(w http.ResponseWriter, r *http.Request) {
 	acc := auth.CurrentAccount(r.Context())
 	whID := resolveMutationWarehouse(r, "warehouse_id")
+	stockQty, stockErr := parseQty(r.FormValue("stock_qty"), 0)
+	minStock, minErr := parseQty(r.FormValue("min_stock"), models.WholeQty(5))
+	if err := errors.Join(stockErr, minErr); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	p := models.Product{
 		AccountID: acc.ID,
 		ProductID: r.FormValue("product_id"),
@@ -151,8 +158,8 @@ func (s *Server) handleProductCreate(w http.ResponseWriter, r *http.Request) {
 		Unit:      r.FormValue("unit"),
 		CostPrice: parseFloat(r.FormValue("cost_price")),
 		SellPrice: parseFloat(r.FormValue("sell_price")),
-		StockQty:  parseInt(r.FormValue("stock_qty"), 0),
-		MinStock:  parseInt(r.FormValue("min_stock"), 5),
+		StockQty:  stockQty,
+		MinStock:  minStock,
 	}
 	if p.Category == "" {
 		p.Category = "General"
@@ -175,6 +182,12 @@ func (s *Server) handleProductUpdate(w http.ResponseWriter, r *http.Request) {
 	acc := auth.CurrentAccount(r.Context())
 	id := parseInt64(r.PathValue("id"))
 	whID := resolveMutationWarehouse(r, "warehouse_id")
+	stockQty, stockErr := parseQty(r.FormValue("stock_qty"), 0)
+	minStock, minErr := parseQty(r.FormValue("min_stock"), models.WholeQty(5))
+	if err := errors.Join(stockErr, minErr); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	p := models.Product{
 		ID:        id,
 		AccountID: acc.ID,
@@ -187,8 +200,8 @@ func (s *Server) handleProductUpdate(w http.ResponseWriter, r *http.Request) {
 		Unit:      r.FormValue("unit"),
 		CostPrice: parseFloat(r.FormValue("cost_price")),
 		SellPrice: parseFloat(r.FormValue("sell_price")),
-		StockQty:  parseInt(r.FormValue("stock_qty"), 0),
-		MinStock:  parseInt(r.FormValue("min_stock"), 5),
+		StockQty:  stockQty,
+		MinStock:  minStock,
 	}
 	if err := s.Store.UpdateProduct(r.Context(), p, whID); err != nil {
 		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/products?error=Update+failed+(check+unique+SKU/barcode)", http.StatusSeeOther)
@@ -589,7 +602,11 @@ func (s *Server) handleDocumentPanelScan(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	code := strings.TrimSpace(r.FormValue("code"))
-	qty := parseInt(r.FormValue("qty"), 1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 	prod, err := s.Store.ScanProductIntoDocument(r.Context(), acc.ID, docID, code, qty)
 	if err != nil {
 		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/documents/view/"+strconvInt64(docID)+"?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
@@ -606,7 +623,11 @@ func (s *Server) handleDocumentPanelUpdateLine(w http.ResponseWriter, r *http.Re
 	acc := auth.CurrentAccount(r.Context())
 	docID := parseInt64(r.PathValue("id"))
 	lineID := parseInt64(r.PathValue("lineId"))
-	qty := parseInt(r.FormValue("qty"), 0)
+	qty, qtyErr := parseQty(r.FormValue("qty"), 0)
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 	_ = s.Store.UpdateDocumentLineQty(r.Context(), acc.ID, docID, lineID, qty)
 	http.Redirect(w, r, "/a/"+acc.Slug+"/panel/documents/view/"+strconvInt64(docID), http.StatusSeeOther)
 }
@@ -684,7 +705,11 @@ func (s *Server) handleCountPanelScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := strings.TrimSpace(r.FormValue("code"))
-	qty := parseInt(r.FormValue("qty"), 1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 	prod, err := s.Store.ScanProductIntoCount(r.Context(), acc.ID, cntID, code, qty)
 	if err != nil {
 		http.Redirect(w, r, "/a/"+acc.Slug+"/panel/counts/"+strconvInt64(cntID)+"?error="+url.QueryEscape(err.Error()), http.StatusSeeOther)
@@ -701,7 +726,11 @@ func (s *Server) handleCountPanelUpdateLine(w http.ResponseWriter, r *http.Reque
 	acc := auth.CurrentAccount(r.Context())
 	cntID := parseInt64(r.PathValue("id"))
 	lineID := parseInt64(r.PathValue("lineId"))
-	qty := parseInt(r.FormValue("qty"), -1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(-1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 	_ = s.Store.SetCountLineQty(r.Context(), acc.ID, cntID, lineID, qty)
 	http.Redirect(w, r, "/a/"+acc.Slug+"/panel/counts/"+strconvInt64(cntID), http.StatusSeeOther)
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"inventory-saas/internal/auth"
@@ -29,7 +28,7 @@ func documentImportCSV(lines []models.DocumentLine, byBarcode bool) ([]byte, err
 		if strings.TrimSpace(code) == "" {
 			return nil, fmt.Errorf("%q has no code of the requested kind", l.Name)
 		}
-		if err := w.Write([]string{code, strconv.Itoa(l.Qty)}); err != nil {
+		if err := w.Write([]string{code, l.Qty.String()}); err != nil {
 			return nil, err
 		}
 	}

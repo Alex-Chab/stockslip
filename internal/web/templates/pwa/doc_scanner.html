@@ -72,7 +72,7 @@
       <label class="pwa-field-label">Scan into {{.ActiveDoc.DocNumber}} {{if .ActiveDoc.WarehouseName}}&middot; {{.ActiveDoc.WarehouseName}}{{end}} ({{priceTypeLabel .ActiveDoc.PriceType}})</label>
       <div class="pwa-scan-row">
         <input type="text" name="code" data-scan-input="true" required="required" autocomplete="off" placeholder="Scan product..." />
-        <input type="number" name="qty" value="1" min="1" aria-label="Quantity" class="pwa-qty-input" />
+        <input type="number" name="qty" value="1" min="0.001" step="any" inputmode="decimal" aria-label="Quantity" class="pwa-qty-input" />
         <button type="submit" class="pwa-btn pwa-btn-primary pwa-scan-submit">Add</button>
       </div>
     </form>
@@ -99,12 +99,12 @@
         <div class="qty-ctrl">
           <button type="button" class="qty-btn" aria-label="Decrease quantity"
                   hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
-                  hx-vals='{"qty": "{{sub .Qty 1}}"}'
+                  hx-vals='{"qty": "{{qsub .Qty 1}}"}'
                   hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">&minus;</button>
           <span class="qty-val">{{.Qty}}</span>
           <button type="button" class="qty-btn" aria-label="Increase quantity"
                   hx-post="/a/{{$.Account.Slug}}/pwa/doc/{{$.DocType}}/{{$.ActiveDoc.ID}}/lines/{{.ID}}"
-                  hx-vals='{"qty": "{{add .Qty 1}}"}'
+                  hx-vals='{"qty": "{{qadd .Qty 1}}"}'
                   hx-target="#doc-lines-{{$.DocType}}" hx-swap="innerHTML">+</button>
         </div>
         {{else}}

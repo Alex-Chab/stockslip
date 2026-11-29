@@ -43,7 +43,7 @@
   </div>
   <form method="post" action="/a/{{.Account.Slug}}/panel/documents/view/{{$doc.ID}}/scan" style="display:flex; gap:10px; flex-wrap:wrap;">
     <input type="text" name="code" required="required" placeholder="Scan or enter Product ID (e.g. SKU-1001) or Barcode..." style="flex:1; min-width:220px;" autofocus="autofocus" />
-    <input type="number" name="qty" value="1" min="1" style="width:90px;" />
+    <input type="number" name="qty" value="1" min="0.001" step="any" inputmode="decimal" style="width:90px;" />
     <button type="submit" class="btn btn-primary">Add / Scan Line</button>
   </form>
 </div>
@@ -75,7 +75,7 @@
           <td class="text-right">
             {{if eq $doc.Status "draft"}}
             <form method="post" action="/a/{{$.Account.Slug}}/panel/documents/view/{{$doc.ID}}/lines/{{.ID}}" style="display:inline-flex; gap:4px; align-items:center;">
-              <input type="number" name="qty" value="{{.Qty}}" min="0" style="width:72px; padding:4px 6px;" />
+              <input type="number" name="qty" value="{{.Qty}}" min="0" step="any" style="width:72px; padding:4px 6px;" />
               <button type="submit" class="btn btn-sm btn-secondary">Set</button>
             </form>
             {{else}}

@@ -81,7 +81,7 @@ var Catalog = []Connector{
 		},
 		Downloads: []Download{{"OpenAPI 3.1 specification (JSON)", "/api/v1/openapi.json"}},
 		Limits: []string{
-			"Products are sent one at a time, and lists cannot be filtered by change date.",
+			"This API sends products one at a time. For bulk synchronisation use the connector API, described in Build a connector.",
 			"Documents cannot be filtered by status or marked as received.",
 		},
 	},
@@ -92,19 +92,21 @@ var Catalog = []Connector{
 		Summary: "Keep StockSlip up to date with your iVend products, prices and stock, and bring scanned documents back into iVend as CSV files.",
 		Requirements: []string{
 			"iVend Retail version 6.6 (other versions are not supported)",
-			"Access to the iVend Management Console",
+			"A Windows PC on your network that can reach the iVend database",
+			"A SQL Server login that can only read the iVend database",
+			"Access to the iVend Management Console, to import documents",
 		},
 		Features: []Feature{
 			{"iVend to StockSlip", "Warehouses, vendors, products, prices and stock. iVend stays the master for stock and prices"},
-			{"Goods In", "CSV file with item code or barcode and quantity, for Goods Receipt or Goods Receipt PO. The download is already on posted Goods In in the Control Panel, but is not yet tested with iVend"},
+			{"Goods In", "CSV file with item code or barcode and quantity, for Goods Receipt or Goods Receipt PO. You can already download this file from a posted Goods In in the Control Panel, without a connector. It is not yet tested with iVend"},
 			{"Inventory Counts", "CSV file for Inventory Counting, format still to be confirmed"},
 			{"Purchase Orders", "File import not yet confirmed in iVend"},
 			{"Live stock and price on scan", "Planned for a later release"},
 		},
 		Steps: []Step{
-			{Title: "Export from iVend", Text: "In the Management Console, export your master data to Excel and upload the files to StockSlip."},
+			{Title: "Install the connector", Text: "It runs as a service next to iVend, reads products, prices and stock from the database, and sends them to StockSlip."},
 			{Title: "Scan in StockSlip", Text: "Check prices, receive goods and count stock from your phone."},
-			{Title: "Import into iVend", Text: "Download the document as CSV and import it on the matching Management Console screen."},
+			{Title: "Import into iVend", Text: "The connector saves each document as a CSV file. Import it on the matching Management Console screen."},
 		},
 	},
 }

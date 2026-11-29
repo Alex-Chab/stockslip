@@ -220,7 +220,11 @@ func (s *Server) handlePWADocScan(w http.ResponseWriter, r *http.Request) {
 	}
 	docID := parseInt64(r.PathValue("id"))
 	code := strings.TrimSpace(r.FormValue("code"))
-	qty := parseInt(r.FormValue("qty"), 1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 
 	prod, err := s.Store.ScanProductIntoDocument(r.Context(), acc.ID, docID, code, qty)
 	doc, _ := s.Store.GetDocumentWithLines(r.Context(), acc.ID, docID)
@@ -253,7 +257,11 @@ func (s *Server) handlePWADocLineQty(w http.ResponseWriter, r *http.Request) {
 	}
 	docID := parseInt64(r.PathValue("id"))
 	lineID := parseInt64(r.PathValue("lineId"))
-	qty := parseInt(r.FormValue("qty"), 0)
+	qty, qtyErr := parseQty(r.FormValue("qty"), 0)
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 
 	_ = s.Store.UpdateDocumentLineQty(r.Context(), acc.ID, docID, lineID, qty)
 	doc, _ := s.Store.GetDocumentWithLines(r.Context(), acc.ID, docID)
@@ -375,7 +383,11 @@ func (s *Server) handlePWACountScan(w http.ResponseWriter, r *http.Request) {
 	}
 	cntID := parseInt64(r.PathValue("id"))
 	code := strings.TrimSpace(r.FormValue("code"))
-	qty := parseInt(r.FormValue("qty"), 1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 
 	prod, err := s.Store.ScanProductIntoCount(r.Context(), acc.ID, cntID, code, qty)
 	cnt, _ := s.Store.GetInventoryCountWithLines(r.Context(), acc.ID, cntID)
@@ -405,7 +417,11 @@ func (s *Server) handlePWACountLineQty(w http.ResponseWriter, r *http.Request) {
 	}
 	cntID := parseInt64(r.PathValue("id"))
 	lineID := parseInt64(r.PathValue("lineId"))
-	qty := parseInt(r.FormValue("qty"), -1)
+	qty, qtyErr := parseQty(r.FormValue("qty"), models.WholeQty(-1))
+	if qtyErr != nil {
+		http.Error(w, qtyErr.Error(), http.StatusBadRequest)
+		return
+	}
 
 	_ = s.Store.SetCountLineQty(r.Context(), acc.ID, cntID, lineID, qty)
 	cnt, _ := s.Store.GetInventoryCountWithLines(r.Context(), acc.ID, cntID)
@@ -546,7 +562,7 @@ type pwaSyncEventRequest struct {
 	DocID          int64  `json:"doc_id"`
 	CountID        int64  `json:"count_id"`
 	Code           string `json:"code"`
-	Qty            int    `json:"qty"`
+	Qty            models.Qty    `json:"qty"`
 }
 
 type pwaSyncBatchRequest struct {
@@ -576,7 +592,7 @@ func (s *Server) handlePWASyncEvents(w http.ResponseWriter, r *http.Request) {
 		code := strings.TrimSpace(ev.Code)
 		qty := ev.Qty
 		if qty <= 0 {
-			qty = 1
+			qty = models.WholeQty(1)
 		}
 		if key == "" || code == "" {
 			results = append(results, pwaSyncEventResult{

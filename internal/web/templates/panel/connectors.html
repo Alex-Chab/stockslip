@@ -1,0 +1,74 @@
+{{define "content"}}
+{{$list := index .Data "Connectors"}}
+{{$token := index .Data "NewToken"}}
+{{$slug := .Account.Slug}}
+
+<div class="page-header">
+  <div>
+    <h1>Connectors</h1>
+    <p class="text-muted" style="margin:4px 0 0; font-size:14px;">Let another system send its warehouses, suppliers, products, prices and stock to this workspace. <a href="/connectors">See available connectors</a>.</p>
+  </div>
+</div>
+
+{{if $token}}
+<div class="alert alert-success">
+  <div style="font-weight:700; margin-bottom:6px;">Copy this token now. It is shown only once.</div>
+  <code class="mono" style="display:block; background:#0f172a; color:#f8fafc; padding:10px 12px; border-radius:6px; word-break:break-all;">{{$token}}</code>
+  <div style="margin-top:8px; font-weight:400;">Give the connector this token and the address <span class="mono">{{index .Data "BaseURL"}}</span>.</div>
+</div>
+{{end}}
+
+<div class="card">
+  <div class="card-header"><h3>Add Connector</h3></div>
+  <form method="post" action="/a/{{$slug}}/panel/connectors">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="connector-name">Name *</label>
+        <input id="connector-name" type="text" name="name" required="required" maxlength="100" placeholder="Head office iVend" />
+      </div>
+      <div class="form-group">
+        <label for="connector-type">Type</label>
+        <select id="connector-type" name="type">
+          {{range index .Data "Types"}}<option value="{{.Value}}">{{.Label}}</option>{{end}}
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">Create and Show Token</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3>Your Connectors ({{len $list}})</h3></div>
+  {{if $list}}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Type</th><th>Last Seen</th><th class="text-right">Warehouses</th><th class="text-right">Suppliers</th><th class="text-right">Products</th><th class="text-right">Actions</th></tr>
+      </thead>
+      <tbody>
+        {{range $list}}
+        <tr>
+          <td><strong>{{.Name}}</strong>{{if .Version}}<div class="mono text-muted">version {{.Version}}</div>{{end}}</td>
+          <td class="mono">{{.Type}}</td>
+          <td>{{if .LastSeenAt}}{{formatDate .LastSeenAt}} UTC{{else}}<span class="text-muted">Never</span>{{end}}</td>
+          <td class="text-right">{{index .Linked "warehouse"}}</td>
+          <td class="text-right">{{index .Linked "supplier"}}</td>
+          <td class="text-right">{{index .Linked "product"}}</td>
+          <td class="text-right">
+            <form method="post" action="/a/{{$slug}}/panel/connectors/{{.ID}}/token" style="display:inline; margin:0;" onsubmit="return confirm('Replace the token? The connector stops working until it gets the new one.');">
+              <button type="submit" class="btn btn-sm btn-secondary">New Token</button>
+            </form>
+            <form method="post" action="/a/{{$slug}}/panel/connectors/{{.ID}}/delete" style="display:inline; margin:0;" onsubmit="return confirm('Delete this connector? Records it sent are kept.');">
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="text-muted" style="margin:0;">No connectors yet.</p>
+  {{end}}
+</div>
+{{end}}

@@ -56,7 +56,7 @@
       <label class="pwa-field-label">Scan into {{.ActiveCount.CountNumber}} {{if .ActiveCount.WarehouseName}}&middot; {{.ActiveCount.WarehouseName}}{{end}} ({{.ActiveCount.Location}})</label>
       <div class="pwa-scan-row">
         <input type="text" name="code" data-scan-input="true" required="required" autocomplete="off" placeholder="Scan product..." />
-        <input type="number" name="qty" value="1" min="1" aria-label="Quantity" class="pwa-qty-input" />
+        <input type="number" name="qty" value="1" min="0.001" step="any" inputmode="decimal" aria-label="Quantity" class="pwa-qty-input" />
         <button type="submit" class="pwa-btn pwa-btn-primary pwa-scan-submit">Count</button>
       </div>
     </form>
@@ -88,12 +88,12 @@
         <div class="qty-ctrl">
           <button type="button" class="qty-btn" aria-label="Decrease counted quantity"
                   hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
-                  hx-vals='{"qty": "{{sub .CountedQty 1}}"}'
+                  hx-vals='{"qty": "{{qsub .CountedQty 1}}"}'
                   hx-target="#count-lines-box" hx-swap="innerHTML">&minus;</button>
           <span class="qty-val">{{.CountedQty}}</span>
           <button type="button" class="qty-btn" aria-label="Increase counted quantity"
                   hx-post="/a/{{$.Account.Slug}}/pwa/count/{{$.ActiveCount.ID}}/lines/{{.ID}}"
-                  hx-vals='{"qty": "{{add .CountedQty 1}}"}'
+                  hx-vals='{"qty": "{{qadd .CountedQty 1}}"}'
                   hx-target="#count-lines-box" hx-swap="innerHTML">+</button>
         </div>
         {{else}}

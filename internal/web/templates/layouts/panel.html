@@ -46,7 +46,11 @@
       <a class="nav-link {{if eq .Active "settings"}}active{{end}}" href="/a/{{.Account.Slug}}/panel/settings">Account Settings</a>
       {{end}}
 
+      {{if .Account.IsAdmin}}
+      <a class="nav-link {{if eq .Active "connectors"}}active{{end}}" href="/a/{{.Account.Slug}}/panel/connectors">Connectors</a>
+      {{else}}
       <a class="nav-link" href="/connectors">Connectors</a>
+      {{end}}
 
       <div class="nav-divider"></div>
       <a class="nav-link" style="background:#0ea5e9; color:#fff !important;" href="/a/{{.Account.Slug}}/pwa" target="_blank">Launch PWA Scanner &rarr;</a>

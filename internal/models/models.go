@@ -165,7 +165,7 @@ type Warehouse struct {
 	Address      string
 	IsDefault    bool
 	ProductCount int
-	TotalStock   int
+	TotalStock   Qty
 	UserCount    int
 	CreatedAt    time.Time
 }
@@ -232,11 +232,22 @@ type Product struct {
 	Unit           string
 	CostPrice      float64
 	SellPrice      float64
-	StockQty       int // total stock (or active warehouse stock when scoped)
-	WarehouseStock int // stock in the currently selected warehouse
-	MinStock       int
+	StockQty       Qty // total stock (or active warehouse stock when scoped)
+	WarehouseStock Qty // stock in the currently selected warehouse
+	MinStock       Qty
 	UpdatedAt      time.Time
 	CreatedAt      time.Time
+	// PackQty and PackUnit are set when the product was found by an additional
+	// barcode: one scan of it stands for PackQty units.
+	PackQty  Qty
+	PackUnit string
+}
+
+// ProductBarcode is an additional barcode of a product.
+type ProductBarcode struct {
+	Barcode string `json:"barcode"`
+	Unit    string `json:"unit"`
+	QtyPer  Qty    `json:"qty_per"`
 }
 
 type Document struct {
@@ -252,7 +263,7 @@ type Document struct {
 	Reference     string
 	Notes         string
 	LineCount     int
-	TotalQty      int
+	TotalQty      Qty
 	TotalAmt      float64
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -268,7 +279,7 @@ type DocumentLine struct {
 	Barcode    string
 	Name       string
 	Unit       string
-	Qty        int
+	Qty        Qty
 	UnitPrice  float64
 	LineTotal  float64
 }
@@ -283,8 +294,8 @@ type InventoryCount struct {
 	Status        string // "open", "applied", "cancelled"
 	Notes         string
 	LineCount     int
-	TotalCounted  int
-	TotalVariance int
+	TotalCounted  Qty
+	TotalVariance Qty
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 	AppliedAt     *time.Time
@@ -299,15 +310,15 @@ type InventoryCountLine struct {
 	Barcode    string
 	Name       string
 	Unit       string
-	SystemQty  int
-	CountedQty int
-	Variance   int
+	SystemQty  Qty
+	CountedQty Qty
+	Variance   Qty
 }
 
 type DashboardStats struct {
 	TotalProducts      int
 	LowStockProducts   int
-	TotalStockUnits    int
+	TotalStockUnits    Qty
 	InventoryValue     float64 // valued at cost price
 	SalesValue         float64 // valued at sales price
 	WarehouseCount     int
@@ -320,18 +331,19 @@ type DashboardStats struct {
 // the PWA's IndexedDB catalog cache. Sensitive fields are omitted by the
 // handler when disallowed by ScannerPermissions.
 type PWASyncProduct struct {
-	ID              int64         `json:"id"`
-	ProductID       string        `json:"product_id"`
-	Barcode         string        `json:"barcode"`
-	Name            string        `json:"name"`
-	Category        string        `json:"category"`
-	Size            string        `json:"size,omitempty"`
-	Color           string        `json:"color,omitempty"`
-	Unit            string        `json:"unit"`
-	CostPrice       *float64      `json:"cost_price,omitempty"`
-	SellPrice       *float64      `json:"sell_price,omitempty"`
-	StockQty        *int          `json:"stock_qty,omitempty"`
-	MinStock        int           `json:"min_stock"`
-	WarehouseStocks map[int64]int `json:"warehouse_stocks,omitempty"`
-	UpdatedAt       time.Time     `json:"updated_at"`
+	ID              int64            `json:"id"`
+	ProductID       string           `json:"product_id"`
+	Barcode         string           `json:"barcode"`
+	Name            string           `json:"name"`
+	Category        string           `json:"category"`
+	Size            string           `json:"size,omitempty"`
+	Color           string           `json:"color,omitempty"`
+	Unit            string           `json:"unit"`
+	CostPrice       *float64         `json:"cost_price,omitempty"`
+	SellPrice       *float64         `json:"sell_price,omitempty"`
+	StockQty        *Qty             `json:"stock_qty,omitempty"`
+	MinStock        Qty              `json:"min_stock"`
+	WarehouseStocks map[int64]Qty    `json:"warehouse_stocks,omitempty"`
+	Barcodes        []ProductBarcode `json:"barcodes,omitempty"`
+	UpdatedAt       time.Time        `json:"updated_at"`
 }
