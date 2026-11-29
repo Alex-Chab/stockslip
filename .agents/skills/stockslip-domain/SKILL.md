@@ -55,7 +55,7 @@ Each tenant account maintains a member list in `account_members` with **2 user t
 ## 5. Quantities, Barcodes & Connectors
 - Quantities are `NUMERIC(14,3)` and `models.Qty` in Go (thousandths). Use `models.WholeQty(n)` or `models.ParseQty`; a bare constant such as `Qty(1)` means 0.001. Never `float64(qty)`; use `qty.Float()` for money only. Do not cast quantity sums to `::int`. In templates use `qadd`/`qsub`.
 - Barcodes are optional. `products.barcode` is unique per account when non-empty; extra barcodes live in `product_barcodes` with `qty_per`. `Store.LookupProductByCode` resolves SKU, main barcode, then extra barcodes and sets `PackQty`; the scan functions multiply by it.
-- Connectors are separate services using `/api/v1/connector/*` with `ssc_` tokens (`internal/db/connector_store.go`, `internal/handlers/connector_api.go`). Design: `docs/CONNECTORS.md`; contract: `docs/CONNECTOR_DEVELOPMENT.md` (mirrored in `templates/docs/connectors.html`).
+- A workspace has one connector. Connectors are separate services using `/api/v1/connector/*` with `ssc_` tokens (`internal/db/connector_store.go`, `internal/handlers/connector_api.go`). Design: `docs/CONNECTORS.md`; contract: `docs/CONNECTOR_DEVELOPMENT.md` (mirrored in `templates/docs/connectors.html`).
 
 ## 6. Migrations & Conventions
 - SQL migrations live in `internal/db/migrations/` and are executed in lexicographical order by `Store.Migrate` on server startup. All migrations must be idempotent (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`).

@@ -9,6 +9,7 @@ A connector links a StockSlip workspace to a retail or ERP system. The first is 
 | Topic | Decision |
 |---|---|
 | Connector form | **Each connector is a separate module, service or web app.** It uses only the StockSlip connector API |
+| Connectors per workspace | **One.** The connected system owns stock and prices, so there is one owner |
 | Stock and price ownership | The ERP owns stock and prices when a connector is active |
 | First connector | iVend Retail, **version 6.6 only**, on-site |
 | iVend data source | **Direct read-only queries on the iVend SQL Server database** |
@@ -178,8 +179,8 @@ Jobs claimed but not reported within 5 minutes return to `pending`. Repeating a 
 
 ## 11. Data model
 
-Built in `internal/db/migrations/009_connectors.sql`:
-- `connectors`, `external_links` and `product_barcodes`.
+Built in `internal/db/migrations/009_connectors.sql` and `010_one_connector.sql`:
+- `connectors` (one per workspace), `external_links` and `product_barcodes`.
 - Quantities are `NUMERIC(14,3)`, handled in Go by `models.Qty`.
 - Barcodes are optional; non-empty ones are unique per workspace.
 

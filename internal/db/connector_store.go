@@ -37,10 +37,15 @@ func scanConnector(row pgx.Row) (*models.Connector, error) {
 	return &c, nil
 }
 
+// CreateConnector registers the workspace's connector. It returns (nil, nil)
+// when the workspace already has one.
 func (s *Store) CreateConnector(ctx context.Context, accountID int64, kind, name, tokenHash string) (*models.Connector, error) {
 	return scanConnector(s.Pool.QueryRow(ctx, `
 		INSERT INTO connectors (account_id, type, name, token_hash)
-		VALUES ($1, $2, $3, $4) RETURNING `+connectorColumns, accountID, kind, name, tokenHash))
+		SELECT $1, $2, $3, $4
+		WHERE NOT EXISTS (SELECT 1 FROM connectors WHERE account_id = $1)
+		ON CONFLICT DO NOTHING
+		RETURNING `+connectorColumns, accountID, kind, name, tokenHash))
 }
 
 func (s *Store) ListConnectors(ctx context.Context, accountID int64) ([]models.Connector, error) {

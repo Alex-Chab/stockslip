@@ -21,7 +21,7 @@
 </tbody></table></div>
 <p>Each connector is its own module, service or web app, in any language.</p>
 <h2>1. Connector API</h2>
-<p>An admin creates a connector in the Control Panel under <strong>Connectors</strong> and copies its token, which is shown once. Send it as <code>Authorization: Bearer ssc_...</code>. A connector token works only on these endpoints.</p>
+<p>An admin connects it in the Control Panel under <strong>Connector</strong> and copies the token, which is shown once. A workspace has one connector. Send it as <code>Authorization: Bearer ssc_...</code>. A connector token works only on these endpoints.</p>
 <div class="table-wrap"><table><thead><tr><th>Request</th><th>Purpose</th></tr></thead><tbody>
 <tr><td><code>POST /api/v1/connector/heartbeat</code></td><td>Check the token and report <code>version</code>. Returns the workspace and its currency</td></tr>
 <tr><td><code>POST /api/v1/connector/warehouses</code></td><td>Create or update warehouses</td></tr>

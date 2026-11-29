@@ -9,6 +9,7 @@ import (
 
 	"inventory-saas/internal/auth"
 	"inventory-saas/internal/connectors"
+	"inventory-saas/internal/models"
 )
 
 // connectorTypeCustom is for a program that is not in the public catalog.
@@ -24,6 +25,15 @@ func connectorTypes() []connectorType {
 		}
 	}
 	return append(out, connectorType{connectorTypeCustom, "Custom connector"})
+}
+
+// connectorTypeLabels maps a stored type to the name shown to users.
+func connectorTypeLabels() map[string]string {
+	labels := map[string]string{}
+	for _, t := range connectorTypes() {
+		labels[t.Value] = t.Label
+	}
+	return labels
 }
 
 func (s *Server) registerConnectorPanelRoutes(mux *http.ServeMux, reqAdmin func(http.HandlerFunc) http.HandlerFunc) {
@@ -42,9 +52,10 @@ func (s *Server) renderConnectors(w http.ResponseWriter, r *http.Request, newTok
 		errMsg = "Failed to load connectors."
 	}
 	baseURL, _ := docsBaseURL(r)
-	data := s.panelData(r, "Connectors", "connectors", map[string]any{
+	data := s.panelData(r, "Connector", "connectors", map[string]any{
 		"Connectors": list,
 		"Types":      connectorTypes(),
+		"TypeLabels": connectorTypeLabels(),
 		"NewToken":   newToken,
 		"BaseURL":    baseURL,
 	})
@@ -76,12 +87,17 @@ func (s *Server) handlePanelConnectorCreate(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	token, err := newConnectorToken()
+	var created *models.Connector
 	if err == nil {
-		_, err = s.Store.CreateConnector(r.Context(), acc.ID, kind, name, sha256Hex(token))
+		created, err = s.Store.CreateConnector(r.Context(), acc.ID, kind, name, sha256Hex(token))
 	}
 	if err != nil {
 		log.Printf("create connector: %v", err)
 		s.renderConnectors(w, r, "", "Failed to create the connector.")
+		return
+	}
+	if created == nil {
+		s.renderConnectors(w, r, "", "This workspace already has a connector. Disconnect it before connecting another.")
 		return
 	}
 	s.renderConnectors(w, r, token, "")
@@ -106,8 +122,8 @@ func (s *Server) handlePanelConnectorDelete(w http.ResponseWriter, r *http.Reque
 	base := "/a/" + acc.Slug + "/panel/connectors"
 	if err := s.Store.DeleteConnector(r.Context(), acc.ID, parseInt64(r.PathValue("id"))); err != nil {
 		log.Printf("delete connector: %v", err)
-		s.renderConnectors(w, r, "", "Failed to delete the connector.")
+		s.renderConnectors(w, r, "", "Failed to disconnect.")
 		return
 	}
-	http.Redirect(w, r, base+"?flash="+url.QueryEscape("Connector deleted"), http.StatusSeeOther)
+	http.Redirect(w, r, base+"?flash="+url.QueryEscape("Connector disconnected"), http.StatusSeeOther)
 }

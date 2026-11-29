@@ -12,7 +12,7 @@ Each connector is its own module, service or web app, in any language.
 
 ## 1. Connector API
 
-An admin creates a connector in the Control Panel under **Connectors** and copies its token, which is shown once. Send it as `Authorization: Bearer ssc_...`. A connector token works only on these endpoints.
+An admin connects it in the Control Panel under **Connector** and copies the token, which is shown once. A workspace has one connector. Send it as `Authorization: Bearer ssc_...`. A connector token works only on these endpoints.
 
 | Request | Purpose |
 |---|---|

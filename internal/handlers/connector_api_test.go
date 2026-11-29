@@ -98,3 +98,37 @@ func TestConnectorBatchLimits(t *testing.T) {
 		}
 	}
 }
+
+// The connect form is offered only while the workspace has no connector.
+func TestConnectorPanelStates(t *testing.T) {
+	srv := NewServer(nil, config.Config{})
+	one := models.Connector{ID: 7, Name: "Head office", Type: "ivend-retail", Linked: map[string]int{"product": 12}}
+	for _, tc := range []struct {
+		list                     []models.Connector
+		form, warning, connected bool
+	}{
+		{nil, true, false, false},
+		{[]models.Connector{one}, false, false, true},
+		{[]models.Connector{one, one}, false, true, true},
+	} {
+		rec := httptest.NewRecorder()
+		srv.renderPage(rec, "panel.html", "panel/connectors.html", PageData{
+			User:    &models.User{},
+			Account: &models.Account{Slug: "s", Role: models.RoleAdmin},
+			Data:    map[string]any{"Connectors": tc.list, "Types": connectorTypes(), "TypeLabels": connectorTypeLabels()},
+		})
+		body := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(body, "</html>") {
+			t.Fatalf("%d connectors: status %d", len(tc.list), rec.Code)
+		}
+		if got := strings.Contains(body, `id="connector-name"`); got != tc.form {
+			t.Errorf("%d connectors: connect form shown = %v", len(tc.list), got)
+		}
+		if got := strings.Contains(body, "Disconnect the extra ones"); got != tc.warning {
+			t.Errorf("%d connectors: warning shown = %v", len(tc.list), got)
+		}
+		if got := strings.Contains(body, "iVend Retail 6.6</strong>"); got != tc.connected {
+			t.Errorf("%d connectors: connected card shown = %v", len(tc.list), got)
+		}
+	}
+}
