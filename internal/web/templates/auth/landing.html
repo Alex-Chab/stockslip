@@ -4,25 +4,29 @@
   <div class="lp-hero-copy">
     <div class="lp-eyebrow">
       <span class="lp-eyebrow-dot"></span>
-      Installable PWA &middot; ChatGPT &amp; Claude MCP Ready &middot; REST API
+      Open-Source Inventory &amp; PWA Scanner &middot; MCP &amp; REST API
     </div>
     <h1>Scan, receive, and count inventory from any phone.</h1>
     <p class="lp-subtitle">
-      Give every store or warehouse its own isolated Control Panel and instant mobile barcode scanner &mdash; no app store downloads, no expensive handheld hardware required.
+      Give every store or warehouse its own isolated Control Panel and instant mobile barcode scanner &mdash; no app store downloads, no expensive handheld hardware, and open source to self-host anywhere.
     </p>
     <div class="lp-cta-row">
       <a href="/signup" class="btn btn-primary btn-lg">Start Free Workspace</a>
+      <a href="https://github.com/Alex-Chab/stockslip" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-lg">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+        </svg>
+        <span>View on GitHub</span>
+      </a>
       {{if demoEnabled}}
       <a href="/login" class="btn btn-secondary btn-lg">Try Live Demo</a>
-      {{else}}
-      <a href="/login" class="btn btn-secondary btn-lg">Sign In</a>
       {{end}}
     </div>
     <div class="lp-trust-row">
-      <span>&#10003; 30-second setup</span>
+      <span>&#10003; Open source &amp; self-hostable</span>
+      <span>&#10003; Docker-ready (Go + PostgreSQL)</span>
       <span>&#10003; Offline-ready PWA</span>
-      <span>&#10003; ChatGPT &amp; Claude MCP Ready</span>
-      <span>&#10003; Full REST API</span>
+      <span>&#10003; ChatGPT &amp; Claude MCP</span>
     </div>
   </div>
 
@@ -116,8 +120,8 @@
     <div class="lp-stat-desc">Phone camera + USB / Bluetooth readers</div>
   </div>
   <div class="lp-stat">
-    <div class="lp-stat-num">Multi-Tenant API</div>
-    <div class="lp-stat-desc">Isolated warehouses, roles &amp; REST API</div>
+    <div class="lp-stat-num">Open Source</div>
+    <div class="lp-stat-desc">Self-host with Docker, Go &amp; PostgreSQL</div>
   </div>
 </section>
 
@@ -317,6 +321,55 @@
       <div class="lp-step-num">03</div>
       <h3>Scan From Any Device</h3>
       <p class="text-muted">Open your account's <span class="mono">/pwa</span> link on iOS, Android, or a desktop with a USB reader and start scanning.</p>
+    </div>
+  </div>
+</section>
+
+<!-- OPEN SOURCE & SELF-HOSTING -->
+<section id="open-source" class="lp-section">
+  <div class="lp-oss-grid">
+    <div class="lp-oss-copy">
+      <div class="lp-eyebrow lp-eyebrow-dark">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+        </svg>
+        Open Source &middot; Self-Hostable
+      </div>
+      <h2>Own your inventory stack. Self-host or run in the cloud.</h2>
+      <p class="lp-oss-lead">
+        StockSlip is open source from top to bottom &mdash; a single Go server, HTMX templates, and PostgreSQL. Deploy on your own infrastructure with Docker Compose, build custom ERP connectors, or contribute on GitHub.
+      </p>
+      <div class="lp-oss-tags">
+        <span>Go + HTMX + PostgreSQL</span>
+        <span>No vendor lock-in</span>
+        <span>Open Connector SDK</span>
+      </div>
+      <div class="lp-cta-row" style="margin-bottom:0;">
+        <a href="https://github.com/Alex-Chab/stockslip" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/>
+          </svg>
+          <span>View Repository on GitHub</span>
+        </a>
+        <a href="/connectors" class="btn btn-ghost-dark btn-lg">Explore Connectors</a>
+      </div>
+    </div>
+
+    <div class="lp-oss-terminal" aria-label="Self-hosting StockSlip with Docker Compose">
+      <div class="lp-oss-term-head">
+        <div class="mock-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <span class="mono">self-host / docker-compose</span>
+      </div>
+      <pre class="lp-oss-term-body"><code><span class="lp-term-comment"># Clone &amp; launch StockSlip + PostgreSQL locally</span>
+<span class="lp-term-prompt">$</span> git clone https://github.com/Alex-Chab/stockslip.git
+<span class="lp-term-prompt">$</span> cd stockslip
+<span class="lp-term-prompt">$</span> docker compose up --build
+
+<span class="lp-term-ok">&#10003; Control Panel &amp; PWA ready at http://localhost:8080</span></code></pre>
+      <div class="lp-oss-term-foot">
+        <a href="https://github.com/Alex-Chab/stockslip" target="_blank" rel="noopener noreferrer" class="mono">github.com/Alex-Chab/stockslip</a>
+        <span>Go &middot; PostgreSQL &middot; Docker</span>
+      </div>
     </div>
   </div>
 </section>

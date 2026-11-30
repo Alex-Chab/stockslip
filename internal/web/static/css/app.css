@@ -101,6 +101,7 @@ body.public-body {
 .topbar-links { display: flex; align-items: center; gap: 22px; }
 .topbar-links a { color: #cbd5e1; font-size: 14px; font-weight: 500; text-decoration: none; transition: color 0.15s ease; }
 .topbar-links a:hover { color: #fff; text-decoration: none; }
+.topbar-github { display: inline-flex; align-items: center; gap: 6px; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 .btn-ghost-dark { background: rgba(255, 255, 255, 0.07); color: #f8fafc; border-color: rgba(148, 163, 184, 0.25); }
 .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
@@ -553,6 +554,98 @@ body.public-body :is(a, button):focus-visible {
   outline-offset: 2px;
 }
 
+/* Open Source & Self-Hosting Section */
+.lp-oss-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 32px;
+  align-items: center;
+  background: radial-gradient(640px 280px at 88% 12%, rgba(56, 189, 248, 0.15), transparent 68%), #0f172a;
+  color: #f8fafc;
+  border: 1px solid #1e293b;
+  border-radius: 18px;
+  padding: 34px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.16);
+}
+.lp-oss-copy h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  margin: 0 0 12px;
+  color: #ffffff;
+}
+.lp-oss-lead {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #cbd5e1;
+  margin: 0 0 18px;
+}
+.lp-oss-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.lp-oss-tags span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.lp-oss-terminal {
+  background: #0b1120;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 32px rgba(2, 6, 23, 0.36);
+}
+.lp-oss-term-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #111827;
+  border-bottom: 1px solid #1e293b;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.lp-oss-term-body {
+  margin: 0;
+  padding: 18px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #e2e8f0;
+  overflow-x: auto;
+}
+.lp-oss-term-body code {
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+.lp-term-comment { color: #94a3b8; }
+.lp-term-prompt { color: #38bdf8; user-select: none; }
+.lp-term-ok { color: #4ade80; font-weight: 600; }
+.lp-oss-term-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #111827;
+  border-top: 1px solid #1e293b;
+  font-size: 12px;
+  color: #94a3b8;
+}
+.lp-oss-term-foot a { color: #38bdf8; font-weight: 600; }
+.lp-oss-term-foot a:hover { color: #7dd3fc; }
+
 /* Demo Banner */
 .lp-demo-banner {
   background: radial-gradient(600px 260px at 90% 10%, rgba(56, 189, 248, 0.16), transparent 65%), #0f172a;
@@ -576,7 +669,7 @@ body.public-body :is(a, button):focus-visible {
 .site-footer { border-top: 1px solid var(--border); background: #ffffff; margin-top: 24px; }
 .site-footer-inner { max-width: 1120px; margin: 0 auto; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .footer-brand { display: flex; align-items: center; gap: 8px; }
-.footer-links { display: flex; gap: 18px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 12px 18px; }
 .footer-links a { color: #475569; font-weight: 500; }
 
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 18px; }
@@ -1400,13 +1493,15 @@ body.pwa-body .text-success { color: #4ade80; }
   .lp-stat:nth-last-child(-n+2) { border-bottom: none; }
   .lp-modes-grid, .lp-steps-grid { grid-template-columns: 1fr; }
   .lp-mcp-grid { grid-template-columns: 1fr; gap: 24px; padding: 22px 18px; }
+  .lp-oss-grid { grid-template-columns: 1fr; gap: 24px; padding: 24px 20px; }
   .docs-layout { grid-template-columns: 1fr; gap: 20px; }
   .docs-sidebar { position: static; }
   .lp-demo-banner { padding: 24px 20px; }
 }
 
 @media (max-width: 420px) {
-  .lp-mcp-grid { padding: 18px 14px; }
+  .lp-mcp-grid, .lp-oss-grid { padding: 18px 14px; }
+  .lp-oss-term-body { font-size: 12px; padding: 14px 12px; }
   .mock-chat-body { padding: 12px; }
   .mock-msg-user { max-width: 100%; }
   .mock-tool-pill { font-size: 11px; padding: 5px 9px; }
