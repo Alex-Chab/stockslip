@@ -6,16 +6,21 @@ package connectors
 type Status string
 
 const (
-	Available Status = "available"
-	InDesign  Status = "design"
+	Available  Status = "available"
+	InDesign   Status = "design"
+	ComingSoon Status = "coming_soon"
 )
 
 // Label is the status text shown to visitors.
 func (s Status) Label() string {
-	if s == Available {
+	switch s {
+	case Available:
 		return "Available"
+	case ComingSoon:
+		return "Coming soon"
+	default:
+		return "In design"
 	}
-	return "In design"
 }
 
 // Feature is one thing a connector moves between systems.
@@ -107,6 +112,34 @@ var Catalog = []Connector{
 			{Title: "Install the connector", Text: "It runs as a service next to iVend, reads products, prices and stock from the database, and sends them to StockSlip."},
 			{Title: "Scan in StockSlip", Text: "Check prices, receive goods and count stock from your phone."},
 			{Title: "Import into iVend", Text: "The connector saves each document as a CSV file. Import it on the matching Management Console screen."},
+		},
+	},
+	{
+		Slug:    "sap-b1",
+		Name:    "SAP Business One (SAP B1)",
+		Status:  ComingSoon,
+		Summary: "Coming soon — sync items, warehouses, suppliers, price lists and stock levels from SAP Business One into StockSlip, and return Goods Receipt and Inventory Counting documents.",
+		Requirements: []string{
+			"SAP Business One (Service Layer or read-only database access)",
+			"Coming soon — contact us if you would like early access",
+		},
+		Features: []Feature{
+			{"SAP B1 to StockSlip", "Warehouses, business partners (vendors), items, barcodes, price lists and warehouse stock"},
+			{"StockSlip to SAP B1", "Goods Receipt PO, Purchase Orders and Inventory Counting"},
+		},
+	},
+	{
+		Slug:    "odoo",
+		Name:    "Odoo",
+		Status:  ComingSoon,
+		Summary: "Coming soon — connect Odoo Inventory and Purchasing with StockSlip for fast mobile barcode price checks, goods receiving and cycle counts.",
+		Requirements: []string{
+			"Odoo Online or self-hosted Odoo (Inventory & Purchase modules)",
+			"Coming soon — contact us if you would like early access",
+		},
+		Features: []Feature{
+			{"Odoo to StockSlip", "Warehouses, vendors, products, barcodes, pricelists, costs and on-hand stock"},
+			{"StockSlip to Odoo", "Purchase receipts, stock adjustments and inventory counts"},
 		},
 	},
 }

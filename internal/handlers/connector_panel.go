@@ -15,16 +15,25 @@ import (
 // connectorTypeCustom is for a program that is not in the public catalog.
 const connectorTypeCustom = "custom"
 
-type connectorType struct{ Value, Label string }
+type connectorType struct {
+	Value    string
+	Label    string
+	Disabled bool
+}
 
 func connectorTypes() []connectorType {
 	var out []connectorType
 	for _, c := range connectors.Catalog {
 		if c.Slug != "rest-api" {
-			out = append(out, connectorType{c.Slug, c.Name})
+			label := c.Name
+			disabled := c.Status == connectors.ComingSoon
+			if disabled {
+				label += " — Coming soon"
+			}
+			out = append(out, connectorType{Value: c.Slug, Label: label, Disabled: disabled})
 		}
 	}
-	return append(out, connectorType{connectorTypeCustom, "Custom connector"})
+	return append(out, connectorType{Value: connectorTypeCustom, Label: "Custom connector"})
 }
 
 // connectorTypeLabels maps a stored type to the name shown to users.
@@ -82,7 +91,7 @@ func (s *Server) handlePanelConnectorCreate(w http.ResponseWriter, r *http.Reque
 	acc := auth.CurrentAccount(r.Context())
 	name := strings.TrimSpace(r.FormValue("name"))
 	kind := r.FormValue("type")
-	if name == "" || len(name) > 100 || !slices.ContainsFunc(connectorTypes(), func(t connectorType) bool { return t.Value == kind }) {
+	if name == "" || len(name) > 100 || !slices.ContainsFunc(connectorTypes(), func(t connectorType) bool { return t.Value == kind && !t.Disabled }) {
 		s.renderConnectors(w, r, "", "Enter a name (up to 100 characters) and choose a type.")
 		return
 	}
